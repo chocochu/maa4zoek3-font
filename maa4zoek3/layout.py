@@ -1,12 +1,11 @@
 """Square board layout. All coordinates are relative to the player's baseline."""
 
-from functools import cache
 from math import cos, radians, sin
 
 from fontTools.ttLib.tables.C_O_L_R_ import LayerRecord
 
 from .hand import MAX_DISCARDS, PATTERNS, SEALS, TOTALS
-from .rules import CAPS, WINDS
+from .rules import WINDS
 from .table import join, rot, series
 from .tiles import BASE, GOLD, GREEN, IVORY, JADE, LIGHT, RED, SHADE
 
@@ -14,7 +13,7 @@ CX, CY = 5760, 5470
 MARGIN = 552
 
 
-def layout(a, boards, put, group, stage, score, prefixes):
+def layout(a, put, group, prefixes, plans):
     anchors = []
     inks = list(a.tiles())
     square = a.shape
@@ -144,7 +143,6 @@ def layout(a, boards, put, group, stage, score, prefixes):
             ],
         )
 
-    @cache
     def status(p, t, won):
         name = "status" + str(p) + "_" + str(t) + "_" + str(won)
         if p in (0, 4, 8):
@@ -175,7 +173,6 @@ def layout(a, boards, put, group, stage, score, prefixes):
             status(q + 4, tile, True)
             status(q + 4, tile, False)
 
-    @cache
     def result(winner, payer, n):
         msg = WINDS[winner] + ("自摸" if payer == winner else "食糊") + str(n) + "番"
         net = -(n + 1) * (1 if payer == winner else 3 if payer == 0 else 0)
@@ -185,10 +182,9 @@ def layout(a, boards, put, group, stage, score, prefixes):
             + label(f"{net:+}", 7000, -782, 535, GOLD),
         )
 
-    @cache
     def receipt(winner, payer, n):
         name = f"bill{winner}_{payer}_{n}"
-        base = -10968
+        base = -10968 if winner == 0 and n >= 0 else 0
         paper = [square(BASE, base + 165, -1300, 11190, 1020, 100)]
         for i, w in enumerate(WINDS):
             delta = (n + 1) * (
@@ -203,19 +199,15 @@ def layout(a, boards, put, group, stage, score, prefixes):
             )
         return art(name, paper)
 
-    charges = []
-    rows = {}
+    for q in (0, 4, 8):
+        status(q, -1, False)
+    receipt(0, 0, -1)
+    for q in range(1, 4):
+        for payer in range(4):
+            for n in range(14):
+                result(q, payer, n)
+                receipt(q, payer, n)
 
-    def row(k, q, tiles):
-        key = (k, q, tiles)
-        if key not in rows:
-            name = put("row" + str(len(rows)))
-            prefix = {"r": "river", "h": "hand", "w": "wall"}[k]
-            body = join(f"base{k}{q}_{i} {prefix}{q}_{t}" for i, t in enumerate(tiles))
-            rows[key] = (name, body or "NULL")
-        return rows[key][0]
-
-    @cache
     def open_set(q, key):
         # One sideways tile identifies the claim. Keep the entire set
         # visible even when its owner's loose tiles are face down.
@@ -231,108 +223,10 @@ def layout(a, boards, put, group, stage, score, prefixes):
             ],
         )
         inks.append(name)
-        return f"baseh{q}_11 {name}"
 
-    render = []
-    # Show the winning discard once, in East's completed hand.
-    claims = []
-    matches = []
-    for s, b in boards.items():
-        if 1 <= s.phase <= 3:
-            taken = put("taken" + b)
-            matches.append(b)
-            claims.append(taken)
-    group("offers", matches)
-    group("taken", claims)
-    stage(
-        "TakeFromRiver",
-        ["sub @offers' @claims by @taken;"],
-        "UseMarkFilteringSet @claims",
-    )
-    terminal = []
-    wind_scores, capped_scores = [], []
-    for s, b in boards.items():
-        p = s.phase
-        n = 84 - s.front - s.back
-        rack = [row("h", i + 1, h) for i, h in enumerate(s.hands)]
-        shown = [open_set(q, key) for q, sets in enumerate(s.melds, 1) for key in sets]
-        rack.extend(shown)
-        rivers = [row("r", i + 1, r) for i, r in enumerate(s.rivers)]
-        walls = [row("w", q, (0,) * min(21, max(0, n - q * 21))) for q in range(4)]
-        t = s.rivers[p - 1][-1] if p in (1, 2, 3) else -1
-        variants = {b: ""}
-        if p >= 5:
-            terminal.append(b)
-        if s.win:
-            payer, t = s.win
-            win = p - 4
-            nscore, winds = score(
-                s.hands[win - 1], win == payer, t, win, s.melds[win - 1], s.replacement
-            )
-            # Keep only reachable price variants. Change the board once so
-            # both the banner and the optional receipt read the same score.
-            scores = {nscore: b}
-            if winds and nscore < max(CAPS):
-                scores[nscore + 1] = put(f"{b}bonus")
-                for i in winds:
-                    wind_scores.append(
-                        f"sub round{i} [closedView seen] {b}' by {scores[nscore + 1]};"
-                    )
-            for cap in CAPS:
-                higher = [g for n, g in scores.items() if n > cap]
-                if higher:
-                    scores[cap] = put(f"{b}cap{cap}")
-                    capped_scores.append(
-                        f"sub cap{cap} [closedView seen] [{join(higher)}]' by {scores[cap]};"
-                    )
-            for nscore, board in scores.items():
-                if board != b:
-                    terminal.append(board)
-                variants[board] = result(win, payer, nscore)
-                charges.append(f"sub {board} dobill' by {receipt(win, payer, nscore)};")
-        elif p == 8:
-            charges.append(f"sub {b} dobill' by {receipt(0, 0, -1)};")
-        card = status(p, t, bool(s.win and s.win[0] == p - 4))
-        if p in (1, 2, 3):
-            reduced = rivers.copy()
-            reduced[p - 1] = row("r", p, s.rivers[p - 1][:-1])
-            render.append(
-                f"sub taken{b} by "
-                + join(rack + reduced + walls + ["remain" + str(n), card])
-                + ";"
-            )
-        body = join(rack + rivers + walls + ["remain" + str(n), card])
-        for board, banner in variants.items():
-            render.append(f"sub {board} by {body} {banner};")
-    if wind_scores:
-        stage("RoundPrice", wind_scores, "UseMarkFilteringSet @round")
-    if capped_scores:
-        stage("CapPrice", capped_scores, "UseMarkFilteringSet @cap")
-    stage("Bill", charges, "IgnoreMarks")
-    stage("RevealEnd", ["sub closedView' [" + join(terminal) + "] by seen;"])
-    stage("Layout", render)
-    # Hide from farthest to nearest while earlier seats still carry their row tags.
-    hide = []
-    for q in (1, 2, 3):
-        racks = [(v[0], len(h)) for (k, s, h), v in rows.items() if k == "h" and s == q]
-        group(f"rack{q}", [g for g, _ in racks])
-        before = join(f"@rack{r}" for r in range(1, q))
-        replacements = join(row("h", q, (34,) * size) for _, size in racks)
-        hide.append(f"sub closedView {before} @rack{q}' by [{replacements}];")
-    for i, r in enumerate(reversed(hide)):
-        stage("Hide" + str(i), [r])
-    stage("DrawRows", [f"sub {name} by {body};" for name, body in rows.values()])
-    stage("Cloth", ["sub [closedView seen] by frame;"])
-    stage("PlaceEast", [f"sub eastInk{i} by place river0_{i};" for i in range(34)])
-    put("place", True)
-    indexes = [put("counter" + str(i), True) for i in range(MAX_DISCARDS)]
-    stage(
-        "CountEast",
-        [f"sub counter{i} place' by counter{i + 1};" for i in range(MAX_DISCARDS - 1)]
-        + ["sub place' by counter0;"],
-        "UseMarkFilteringSet [place " + join(indexes) + "]",
-    )
-    stage("AnchorEast", [f"sub counter{i} by baser0_{i};" for i in range(MAX_DISCARDS)])
+    for q, keys in plans.items():
+        for key in keys:
+            open_set(q, key)
     # Anchor the score row to the end of the fourteen tile advances.
     # Its glyphs do not widen the line or move the edit cursor.
     badges = list(PATTERNS) + list(SEALS) + list(TOTALS)

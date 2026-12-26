@@ -1,4 +1,4 @@
-"""Run all font checks with uv run python -m tests."""
+"""Run all font checks with bun run test:fonts."""
 
 from . import test_game, test_mode, test_table, test_wall
 

@@ -1,16 +1,33 @@
 {
   "name": "maa4zoek3",
   "private": true,
+  "type": "module",
+  "packageManager": "bun@1.5.0",
   "scripts": {
-    "i18n": "paraglide-js compile --outdir .cache/paraglide --strategy baseLocale --silent",
-    "build": "bun run i18n && bun web/build.ts"
+    "dev": "bun --bun vite web",
+    "preview": "bun --bun vite preview web",
+    "build": "bun run build:fonts && bun run build:web",
+    "build:fonts": "uv run --locked build.py --experiments",
+    "build:web": "bun --bun vite build web",
+    "i18n": "paraglide-js compile --outdir .cache/paraglide --strategy baseLocale --output-structure locale-modules --emit-ts-declarations --silent",
+    "check": "bun run i18n && bun fmt --check && bun check && bun lint",
+    "test": "bun run test:fonts && bun run test:models",
+    "test:fonts": "uv run --locked python -m tests",
+    "test:models": "bun run --parallel test:turns test:claims",
+    "test:turns": "PYTHONPATH=. uv run --locked --python 3.12 --group models tla-py tests/model_turns.py --engine python --crashes",
+    "test:claims": "PYTHONPATH=. uv run --locked --python 3.12 --group models tla-py tests/model_claims.py --engine python --crashes",
+    "shuffle": "uv run --locked tools/shuffle.py",
+    "release": "uv run --locked tools/release.py"
   },
   "dependencies": {
-    "preact": "10"
+    "preact": "^11.3.0"
   },
   "devDependencies": {
     "@inlang/paraglide-js": "^3.5.1",
-    "@inlang/plugin-message-format": "4.5.0",
-    "@types/bun": "^1.5.0"
+    "@inlang/plugin-message-format": "4.6.4",
+    "@preact/preset-vite": "^2.10.6",
+    "@types/bun": "^1.5.0",
+    "vite": "^8.4.6",
+    "vite-plugin-static-copy": "^4.1.1"
   }
 }

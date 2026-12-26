@@ -76,7 +76,7 @@ The highest matching fixed value replaces the sum. The selected cap applies last
 
 ## Which information counts
 
-**Played games.** Each seat scores its own wind once, including an exposed set. A round prefix sets the prevailing wind for this hand. Fixed scores still take precedence. For example, in `開枱699124摸打三索摸打一萬埋單`, South wins on North’s discard with a pung of 南. South gets 1番 for 門風.
+**Played games.** Each seat scores its own wind once, including an exposed set. A round prefix sets the prevailing wind for this hand. Fixed scores still take precedence. For example, in `開枱002414摸打南摸打六萬埋單`, South wins on North’s discard with a pung of 南. South gets 1番 for 門風.
 
 **Standalone hands and replays.** Without a seat, a triplet of 東 earns no wind bonus. The example above with 槓東 therefore stays at 6番. A record assumes a legal source for each claim. The font checks for a fifth copy across the deal, draws and incoming claims, even if you discarded a copy earlier. Naming held tiles as part of 上, 暗槓 or 加槓 does not acquire them again.
 

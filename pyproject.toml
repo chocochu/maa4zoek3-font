@@ -11,4 +11,6 @@ dependencies = [
 ]
 
 [dependency-groups]
-browser = ["playwright==1.66.1"]
+models = [
+    "tla-python==0.8.0 ; python_full_version >= '3.12'",
+]

@@ -38,7 +38,7 @@ def forbidden_discards(key):
 
 def after_claim():
     # Validate before consuming tiles so the same checks apply to a typed
-    # hand, the embedded replay and the two game engines.
+    # hand, the embedded replay and live play.
     yield "lookup AfterClaim {"
     for key, ts in GROUPS.items():
         forbidden = forbidden_discards(key)

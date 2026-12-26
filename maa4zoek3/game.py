@@ -1,295 +1,276 @@
-"""Compile opponent actions for fixed walls. East's rack remains live in GSUB."""
+"""Opponent strategy and claim chains in the live OpenType replay."""
 
-from collections import Counter
-from dataclasses import dataclass, replace
-from functools import cache
+from .calls import GROUPS
+from .hand import ORPHANS
+from .table import join
 
-from .calls import GROUPS, forbidden_discards
-from .hand import ORPHANS, START, WIN, transition
-from .wall import permutations
-
-MAPS = permutations()
+SEATS = range(1, 4)
+TILES = range(34)
 
 
-def deal(seed):
-    wall = list(range(136))
-    for i in reversed(range(len(seed))):
-        p = MAPS[i][int(seed[i])]
-        wall = [p[t] for t in wall]
-    wall = [t // 4 for t in wall]
-    hands = []
-    for s in range(4):
-        hands.append(
-            tuple(
-                sorted(
-                    [wall[i + 4 * s + j] for i in (0, 16, 32) for j in range(4)]
-                    + [wall[48 + s]]
-                )
-            )
-        )
-    return hands, wall[52:]
+def keep_draw(seat, tile):
+    return tile // 9 == seat - 1
 
 
-@cache
-def complete(hand):
-    if len(hand) == 14 and set(ORPHANS) == set(hand):
-        return True
-    counts = Counter(hand)
-    state = START
-    for i in range(34):
-        state = transition(state, counts[i])
-        if i in (8, 17) or i >= 26:
-            state = tuple(s for s in state if s[:2] == (0, 0))
-        if not state:
-            return False
-    return state == WIN
+def plan_calls(calls, field, group, emit, definitions, project_round):
+    # A bot looks for a scoring set or an inside wait in its chosen
+    # suit while its opening hand is intact. Once it swaps a tile it
+    # commits to building its suit. One call per seat bounds rewrites.
+    plans = {}
+    for q in SEATS:
+        kinds = [f"k{t}" for t in TILES]
+        kinds += [f"p{t}" for t in (27 + q, 31, 32, 33)]
+        kinds += [f"ch{a}_{a + 1}" for a in range((q - 1) * 9, (q - 1) * 9 + 7)]
+        plans[q] = kinds
+        group(f"chosen{q}", [field(f"set{q}_{key}")[0] for key in kinds])
+        field(f"prefer{q}_", 34)
+        field(f"reserved{q}_", 34)
+        field(f"dropAfter{q}")
+    group("chosen", [f"@chosen{q}" for q in SEATS])
+    group("throws", [f"@thrown{q}_" for q in range(4)])
+    field("proposal", 34)
+    field("blocked", 34)
+    field("safe", 34)
+    all_options = [field(f"option{q}{k}")[0] for q in SEATS for k in plans[q]]
+    group("options", all_options)
+    group("supplements", [f"set{q}_k{t}" for q in SEATS for t in TILES])
+    group("honourOffers", [f"safe{t}" for t in ORPHANS])
 
+    # Never pre-empt East's possible win or a competing pung. A tile
+    # could complete a pair/triplet or a run using a nearby tile.
+    # Track a conservative superset of East's loose faces so far.
+    def define(label, lines, visible=None):
+        flag = f"lookupflag UseMarkFilteringSet [{visible}];" if visible else ""
+        definitions.append(f"lookup {label} {{ {flag} " + join(lines) + f" }} {label};")
 
-@cache
-def waits(hand):
-    return tuple(
-        i
-        for i in range(34)
-        if hand.count(i) < 4 and complete(tuple(sorted(hand + (i,))))
+    for t in TILES:
+        nearby = [t]
+        if t < 27:
+            nearby += [u for u in TILES if u // 9 == t // 9 and 0 < abs(t - u) <= 2]
+        guards = join(f"held0_{u} picked0_{u}" for u in nearby)
+        checks = [f"ignore sub [{guards}] safe{t}';", f"sub safe{t}' by proposal{t};"]
+        define(f"Uncontested{t}", checks, guards)
+    group("inside", [f"held0_{t}" for t in TILES if t not in ORPHANS])
+    define("BotSafety", [f"sub safe{t}' lookup Uncontested{t};" for t in TILES])
+    define(
+        "TestCall",
+        [
+            f"sub thrown{p}_{t} by thrown{p}_{t} "
+            + ("safe" if p else "proposal")
+            + f"{t};"
+            for p in range(4)
+            for t in TILES
+        ],
     )
-
-
-@cache
-def choose(seat, hand, meld=None):
-    # South keeps pairs, West favours runs, North holds a dominant suit.
-    counts = Counter(hand)
-    best = max(range(3), key=lambda s: sum(t // 9 == s for t in hand))
-
-    def value(t):
-        pair = counts[t] - 1
-
-        def near(d):
-            return t < 27 and t // 9 == (t + d) // 9 and t + d in counts
-
-        runs = 2 * (near(-1) + near(1)) + near(-2) + near(2)
-        suit = (t // 9 == best) if seat == 3 else 0
-        return (
-            pair * (6 if seat == 1 else 4) + runs * (2 if seat == 2 else 1) + 2 * suit,
-            t < 27,
-            -abs(t % 9 - 4),
-            t,
-        )
-
-    blocked = forbidden_discards(meld) if meld else ()
-    return min((t for t in hand if t not in blocked), key=value)
-
-
-@dataclass(frozen=True)
-class State:
-    hands: tuple
-    rivers: tuple
-    front: int = 0
-    back: int = 0
-    # 0 deal, 1-3 opponent discard, 4 East must discard, 5-7 bot win, 8 draw
-    phase: int = 0
-    win: tuple = ()
-    melds: tuple = ((), (), ())
-    turn: int = 0
-    replacement: bool = False
-    east_sets: int = 0
-
-
-def change(seq, i, item):
-    return seq[:i] + (item,) + seq[i + 1 :]
-
-
-class Game:
-    def __init__(self, seed):
-        hands, self.wall = deal(seed)
-        self.east = hands[0]
-        self.start = State(tuple(hands[1:]), ((), (), ()))
-        self.nodes = {}
-        self.reached = {}
-
-    def ron(self, state, player):
-        result = {}
-        for j in (1, 2, 3):
-            s = (player + j) % 4
-            if s:
-                for t in waits(state.hands[s - 1]):
-                    result.setdefault(t, s)
-        return result
-
-    def ready(self, q, h, k):
-        rack = list(h)
-        for x in GROUPS[k][1:]:
-            rack.remove(x)
-        rack.remove(choose(q, tuple(rack), k))
-        return bool(waits(tuple(rack)))
-
-    def call(self, state, player, t):
-        if state.front + state.back >= 84:
-            return None
-        # A discard win has already taken priority. Check sets in turn
-        # order before allowing a run by the immediately following seat.
-        for d in (1, 2, 3):
-            q = (player + d) % 4
-            if not q or state.melds[q - 1]:
-                continue
-            h = state.hands[q - 1]
-            if h.count(t) == 3:
-                return q, "k" + str(t)
-            if h.count(t) == 2 and (
-                (player and (t < 27 or q == 1)) or self.ready(q, h, "p" + str(t))
-            ):
-                return q, "p" + str(t)
-        q = (player + 1) % 4
-        if q and t < 27 and not state.melds[q - 1]:
-            h = state.hands[q - 1]
-            for a in range(t - 2, t + 1):
-                if a // 9 == t // 9 == (a + 2) // 9:
-                    k = f"ch{a}_{t}"
-                    if all(x in h for x in GROUPS[k][1:]) and (
-                        (player and not h.count(t))
-                        or (t == a + 1 and self.ready(q, h, k))
-                    ):
-                        return q, k
-        return None
-
-    def bot(self, state, s, meld=None):
-        hand = state.hands[s - 1]
-        rack = list(hand)
-        if meld:
-            for i in GROUPS[meld][1:]:
-                rack.remove(i)
-            state = replace(
-                state, melds=change(state.melds, s - 1, state.melds[s - 1] + (meld,))
+    all_sets = [field(f"accepted{q}_{k}")[0] for q in SEATS for k in plans[q]]
+    group("pickedSetList", all_sets)
+    define(
+        "Intend",
+        [f"sub {a} by {b};" for a, b in zip(all_options, all_sets, strict=True)],
+    )
+    for q in SEATS:
+        # Use mark filtering for exact counts, independent of deal order.
+        for key in plans[q]:
+            t, *need = GROUPS[key]
+            mask = join(f"held{q}_{u}" for u in sorted(set(need)))
+            sequences = [need]
+            if key.startswith("ch"):
+                u, v = need
+                sequences = [
+                    [a] + [b] * n for a, b in ((u, v), (v, u)) for n in range(1, 5)
+                ]
+            define(
+                f"Have{q}{key}",
+                [
+                    "sub "
+                    + join(f"held{q}_{u}" for u in seq)
+                    + f" proposal{t}' by option{q}{key};"
+                    for seq in sequences
+                ],
+                mask,
             )
-        if not meld or meld.startswith("k"):
-            if state.front + state.back == 84:
-                return replace(state, phase=8)
-            if meld:
-                t = self.wall[-state.back - 1]
-                state = replace(state, back=state.back + 1)
-            else:
-                t = self.wall[state.front]
-                state = replace(state, front=state.front + 1)
-            if t in waits(tuple(rack)):
-                return replace(
-                    state,
-                    phase=4 + s,
-                    win=(s, t),
-                    replacement=bool(meld),
-                    hands=change(state.hands, s - 1, tuple(rack)),
-                )
-            rack.append(t)
-        cut = choose(s, tuple(sorted(rack)), meld)
-        rack.remove(cut)
-        state = replace(
-            state,
-            hands=change(state.hands, s - 1, tuple(sorted(rack))),
-            phase=s,
-            turn=state.turn + 1,
-        )
-        taker = self.ron(state, s).get(cut)
-        if taker:
-            return replace(state, phase=4 + taker, win=(s, cut))
-        return replace(
-            state, rivers=change(state.rivers, s - 1, state.rivers[s - 1] + (cut,))
-        )
-
-    def next_bot(self, state):
-        p = state.phase
-        t = state.rivers[p - 1][-1]
-        action = self.call(state, p, t)
-        if action:
-            return self.bot(self.take(state), *action)
-        if p != 3:
-            return self.bot(state, p + 1)
-        return None
-
-    def take(self, state):
-        p = state.phase - 1
-        return replace(state, rivers=change(state.rivers, p, state.rivers[p][:-1]))
-
-    def explore(self, state, stock):
-        # Stock is a conservative upper bound. Only the shaped text knows
-        # East's actual discards. The font validates each held ingredient.
-        if state in self.nodes:
-            old = self.reached[state]
-            if stock <= old:
-                return
-            stock = stock | old
-        self.reached[state] = stock
-        if len(self.nodes) > 3500:
-            raise OverflowError("too many branches")
-        edges = self.nodes.setdefault(state, {})
-
-        def go(key, after, event="", available=stock):
-            edges[key] = (after, event)
-            self.explore(after, available)
-
-        p = state.phase
-        if p >= 5:
-            return
-        if p == 4:
-            winners = self.ron(state, 0)
-            for tile in stock:
-                if tile in winners:
-                    go(
-                        "drop" + str(tile),
-                        replace(state, phase=4 + winners[tile], win=(0, tile)),
-                        "taken",
+        for kind in ("set", "run"):
+            checks = []
+            for t in TILES:
+                keys = [
+                    k
+                    for k in plans[q]
+                    if GROUPS[k][0] == t and k.startswith("ch") == (kind == "run")
+                ]
+                if keys:
+                    checks.append(
+                        f"sub proposal{t}' "
+                        + join(f"lookup Have{q}{k}" for k in keys)
+                        + ";"
                     )
-                elif action := self.call(state, 0, tile):
-                    go(
-                        "drop" + str(tile),
-                        self.bot(state, *action),
-                        "taken",
-                        stock - Counter([tile]),
-                    )
-            go("drop", self.bot(state, 1))
-            return
-        if p:
-            after = self.next_bot(state)
-            t = state.rivers[p - 1][-1]
-            if state.east_sets < 2 and state.front + state.back < 84:
-                claimed = replace(
-                    self.take(state), phase=4, turn=0, east_sets=state.east_sets + 1
+            define(f"Want{q}{kind}", checks)
+        group(f"keep{q}", [f"picked{q}_{t}" for t in TILES if keep_draw(q, t)])
+        # The last tile dealt pays the immediate discard. Decline if it
+        # belongs to the meld or would be an illegal exchange (食換).
+        define(
+            f"KeepLast{q}",
+            [
+                f"sub held{q}_{t} option{q}{key}' by NULL;"
+                for key in plans[q]
+                if not key.startswith("k")
+                for t in sorted(set(GROUPS[key]))
+            ],
+            f"@held{q}_",
+        )
+    for q in SEATS:
+        define(
+            f"AfterOpen{q}",
+            [f"sub prefer{q}_{t} by picked{q}_{t} thrown{q}_{t};" for t in TILES],
+        )
+    # Project with the same wall and discard rules after each accepted
+    # call. Only the earliest new claim is certain on any one pass.
+    # Only interrupt the first response to East or a discard in the
+    # chain. After a discard stands, resume ordinary seat order: East's
+    # decision window can still contain South, West and North in order.
+    for n in range(len(SEATS)):
+
+        def step(label, lines, mask=None, n=n):
+            emit(f"Plan{n}" + label, lines, mask)
+
+        step(
+            "Offers",
+            [
+                "ignore sub @throws' @chosen;",
+                "ignore sub progress84 @throws';",
+                "ignore sub [@thrown1_ @thrown2_ @thrown3_] [@thrown1_ @thrown2_ @thrown3_]';",
+                "sub @throws' lookup TestCall;",
+            ],
+            "progress84 @throws @chosen",
+        )
+        # A missing terminal/honour can still win Thirteen Orphans.
+        # Only take it on the first turn with two known non-terminals.
+        step(
+            "OrphanGuard",
+            [
+                "sub @thrown0_ @thrown0_ @honourOffers' by NULL;",
+            ],
+            "@thrown0_ @honourOffers",
+        )
+        step(
+            "OrphanHand",
+            [
+                "ignore sub @inside @inside @honourOffers';",
+                "sub @honourOffers' by NULL;",
+            ],
+            "@inside @honourOffers",
+        )
+        step("Safety", ["sub @safe' lookup BotSafety;"])
+        for kind in ("set", "run"):
+            for q in SEATS:
+                sources = [q - 1] if kind == "run" else [p for p in range(4) if p != q]
+                allowed = join(f"@thrown{p}_" for p in sources)
+                step(
+                    f"Closed{q}{kind}",
+                    [f"sub [@chosen{q} @keep{q} @blocked] @proposal' by @blocked;"],
+                    f"@chosen{q} @keep{q} @proposal @blocked",
                 )
-                for name, ts in GROUPS.items():
-                    if (
-                        ts[0] != t
-                        or name[0] in "ha"
-                        or (name[0] == "c" and (p != 3 or self.call(state, p, t)))
-                    ):
-                        continue
-                    need = Counter(ts[1:])
-                    if not need <= stock:
-                        continue
-                    remain = stock - need
-                    if name[0] == "k":
-                        tile = self.wall[-state.back - 1]
-                        go(
-                            name,
-                            replace(claimed, back=state.back + 1),
-                            name + "_" + str(tile),
-                            remain + Counter([tile]),
-                        )
-                    else:
-                        go(name, claimed, name, remain)
-            if after is not None:
-                go("pass", after)
-                edges["draw"] = (
-                    (after, "") if after.phase >= 5 else self.nodes[after]["draw"]
+                step(
+                    f"Choose{q}{kind}",
+                    [f"sub [{allowed}] @proposal' lookup Want{q}{kind};"],
+                    "@throws @proposal",
                 )
-                return
-        if state.front + state.back == 84:
-            go("draw", replace(state, phase=8))
-        else:
-            tile = self.wall[state.front]
-            go(
-                "draw",
-                replace(state, phase=4, turn=0, front=state.front + 1),
-                "draw" + str(tile),
-                stock + Counter([tile]),
+                step(f"UndoBlock{q}{kind}", ["sub @blocked by @proposal;"])
+        step(
+            "Last",
+            ["sub @options' lookup KeepLast1 lookup KeepLast2 lookup KeepLast3;"],
+        )
+        step(
+            "First",
+            [
+                "ignore sub [@options @pickedSetList] @options';",
+                "sub @options' lookup Intend;",
+            ],
+            "@options @pickedSetList",
+        )
+        step("Remove", ["sub [@options @safe @proposal] by NULL;"])
+        # A new claim replaces the remaining draws of this turn.
+        step(
+            "Cancel",
+            ["sub @pickedSetList [take1 take2 take3]' by NULL;"],
+            "@pickedSetList take0 take1 take2 take3 @thrown0_ @liveRequests",
+        )
+        step(
+            "Continue",
+            [
+                f"sub accepted{q}_{key} by set{q}_{key} "
+                + (f"extraDraw{q} " if key.startswith("k") else f"dropAfter{q} ")
+                + join(f"take{r}" for r in range(q + 1, 4))
+                + ";"
+                for q in SEATS
+                for key in plans[q]
+            ],
+        )
+        for q in (3, 2):
+            req = join("request" + name for name, seat, _, _ in calls if seat < q)
+            step(
+                f"Claim{q}",
+                [f"sub take{q}' [{req}] by NULL;"],
+                f"take{q} @liveRequests @thrown0_ take0",
             )
-
-    def build(self):
-        self.explore(self.start, Counter(self.east))
-        return self
+        step("SetAside", [f"sub give{q} @held{q}_' by @dealt{q}_;" for q in range(4)])
+        step(
+            "Reset",
+            [
+                "sub ["
+                + join(f"@held{q}_ @picked{q}_" for q in range(4))
+                + " @progress overDraw overLive @thrown1_ @thrown2_ @thrown3_] by NULL;"
+            ]
+            + [f"sub @seed{i}_ by @digit{i};" for i in range(6)],
+        )
+        step("Return", [f"sub @dealt{q}_ by @held{q}_;" for q in range(4)])
+        project_round(n + 1)
+        for q in SEATS:
+            # The opening hand is still intact. A pung or chow discards
+            # the spare held aside above. A kong draws from the tail.
+            step(
+                f"Exit{q}",
+                [f"sub held{q}_{t} dropAfter{q}' by thrown{q}_{t};" for t in TILES],
+                f"@held{q}_ dropAfter{q}",
+            )
+            step(
+                f"Spare{q}",
+                [
+                    f"sub set{q}_{key} by set{q}_{key} dropAfter{q};"
+                    for key in plans[q]
+                    if not key.startswith("k")
+                ]
+                if n + 1 < len(SEATS)
+                else [f"sub dropAfter{q} by NULL;"],
+            )
+            step(
+                f"Freeze{q}",
+                [f"sub [@chosen{q} @prefer{q}_] @picked{q}_' by @prefer{q}_;"],
+                f"@chosen{q} @prefer{q}_ @picked{q}_",
+            )
+            step(f"FreezeHeld{q}", [f"sub @prefer{q}_ @held{q}_' by NULL;"])
+            step(f"FreezeRiver{q}", [f"sub @prefer{q}_ @thrown{q}_' by NULL;"])
+            step(f"FreezeDraw{q}", [f"sub @prefer{q}_' lookup AfterOpen{q};"])
+    # Tag exactly three initial tiles per open seat. Until the actual
+    # claim has survived win checks these are still part of the hand.
+    for q in SEATS:
+        group(f"spare{q}", [f"set{q}_{k}" for k in plans[q] if not k.startswith("k")])
+        emit(
+            f"ReserveExit{q}",
+            [f"sub @held{q}_' @spare{q} by @reserved{q}_;"],
+            f"@held{q}_ @spare{q}",
+        )
+        for i in range(3):
+            # For each needed rank take the most recent copy once.
+            lookups = []
+            for t in TILES:
+                eligible = [
+                    f"set{q}_{k}" for k in plans[q] if GROUPS[k][1:].count(t) > i
+                ]
+                define(
+                    f"Supply{q}_{t}_{i}",
+                    [f"sub held{q}_{t}' [{join(eligible)}] by reserved{q}_{t};"],
+                    f"held{q}_{t} @chosen{q}",
+                )
+                lookups.append(f"sub held{q}_{t}' lookup Supply{q}_{t}_{i};")
+            emit(f"Reserve{q}_{i}", lookups)
+    return plans

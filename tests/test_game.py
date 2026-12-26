@@ -8,13 +8,29 @@ import uharfbuzz as hb
 
 from maa4zoek3 import ROOT
 from maa4zoek3.calls import GROUPS
-from maa4zoek3.compiler import SEEDS
-from maa4zoek3.game import Game, State, deal
 from maa4zoek3.tiles import TILES
 from tools.shuffle import COUNT, pack
 
+from . import records
 from .test_tiles import verdict, verify
 from .test_wall import shape as wall_shape
+
+SEEDS = ("852", "134634", "224", "036", "591633", "002", "006819", "699124", "114")
+
+
+def deal(seed):
+    wall = list(full_wall(seed))
+    hands = []
+    for s in range(4):
+        hands.append(
+            tuple(
+                sorted(
+                    [wall[i + 4 * s + j] for i in (0, 16, 32) for j in range(4)]
+                    + [wall[48 + s]]
+                )
+            )
+        )
+    return hands, wall[52:]
 
 
 def font(path):
@@ -125,16 +141,16 @@ def pack_cases():
             )
             assert play(opening + "摸返去") == first
             move = "摸打" + TILES[wall[0]]
-            played = play(opening + move + "睇牌", f"river0_{wall[0]}")
-            if seed not in SEEDS:
-                assert played == play("開枱" + seed + move + "睇牌")
+            played = play(opening + move + "睇牌")
+            inventory(opening + move, played)
+            assert played == play("開枱" + seed + move + "睇牌")
     for text in ("#12345#", "#1234567#", "#123456", "123456#"):
         assert "sealed" not in shape(text)[0]
 
 
 def english_cases():
     # Aliases must reach the same position, including all hidden tiles,
-    # prompts, score, footer and the original nine game trees.
+    # prompts, score and footer.
     for english, chinese in (
         ("play033 d x1m", "開枱033摸打一萬"),
         ("Play 033 d x10k sp x9p", "開枱033摸打一萬南碰打九筒"),
@@ -152,9 +168,6 @@ def english_cases():
         ("play024574 d x3s d win b", "開枱024574摸打三索摸食糊埋單"),
         ("play033 d x1m sp u", "開枱033摸打一萬南碰返去"),
         ("play852 d x2p", "開枱852摸打二筒"),
-        ("play134634 d xWh kE", "開枱134634摸打白槓東"),
-        ("play134634 d xWh p", "開枱134634摸打白碰"),
-        ("play134634 d xWh k", "開枱134634摸打白槓"),
         ("#088423#play d xR wwin", "#088423#開枱摸打中西食糊"),
     ):
         assert play(english) == play(chinese), english
@@ -208,7 +221,6 @@ def legality_cases():
         ("開枱000000摸打四索上五筒四筒六筒", "五筒", "東"),
         ("開枱000027摸打四萬上四筒二筒三筒", "一筒", "東"),
         ("開枱000027摸打四萬上四筒三筒二筒", "一筒", "東"),
-        ("開枱134634摸打白碰東", "東", "五萬"),
         (
             "開枱000001摸打西摸打白摸打一萬摸打一筒西碰打八索摸打七索摸打三索南碰打四索上五萬六萬七萬",
             "八萬",
@@ -255,69 +267,31 @@ def settings_cases():
         return [g for g in names if g.startswith("face")]
 
     for seed in SEEDS:
-        # The live rack retains deal order. The original rack is sorted.
-        live, original = rack(seed, "min3 "), rack(seed)
-        assert Counter(live[:-1]) == Counter(original[:-1]) and live[-1] == original[-1]
-    play("play114 d x1s", "status3_29_False")
-    play("min3 play114 d x1s", "status3_17_False")
-    play("roundS play699124 d x3s d x1m b", "out1_3_2", "bill1_3_2")
-    play(
-        "三番封頂開枱036摸打六萬摸打九萬摸打一萬摸打一索摸打北摸打一筒摸打北摸打四索摸打西摸打三索碰一索打八索摸打七萬埋單",
-        "out1_0_3",
-        "bill1_0_3",
-    )
-
-
-def original_priority_cases():
-    # Check every winning node emitted for the nine original deals with
-    # an independent hand solver, including discards with two winners.
-    def eligible_hand(state, q):
-        groups = [GROUPS[k] for k in state.melds[q - 1]]
-        return "win" in verdict([*state.hands[q - 1], state.win[1]], groups)
-
-    shared = 0
-    for seed in SEEDS:
-        for state in Game(seed).build().nodes:
-            if not state.win:
-                continue
-            source = state.win[0]
-            winner = state.phase - 4
-
-            if winner == source:
-                assert eligible_hand(state, winner)
-                continue
-            order = [(source + i) % 4 for i in range(1, 4)]
-            eligible = [q for q in order if q and eligible_hand(state, q)]
-            assert eligible and eligible[0] == winner, (seed, state)
-            shared += len(eligible) > 1
-    assert shared
-
-    # South discards 五萬. West can chow, but North can take priority.
-    game = Game("852")
-    west = (3, 5, 9, 9, 10, 11, 15, 16, 17, 27, 29, 30, 31)
-    for copies, expected in [(1, (2, "ch3_4")), (2, (3, "p4")), (3, (3, "k4"))]:
-        north = (4,) * copies + (6, 7, 8, 10, 13, 14, 17, 18, 20, 21, 24, 28)[
-            : 13 - copies
-        ]
-        state = State((tuple(range(13, 26)), west, north), ((4,), (), ()))
-        assert game.call(state, 1, 4) == expected
+        assert rack(seed, "min3 ") == rack(seed)
+        assert play("play" + seed + " d v") == play("開枱" + seed + "摸睇牌")
 
 
 def priority_cases():
     # Both East and North can win on South's 四索. North is nearer.
-    south = "開枱000650摸打五萬摸打四索摸打五筒摸打白摸打六筒摸打中摸打八索摸打五筒摸打三筒摸打發摸打三萬摸打七索摸打八索摸打八萬摸打七索摸打六萬"
+    south = records.NORTH_FIRST
     end = play(south, "status7_21_False", "remain22")
     for prefix in ("face", "hand3_"):
         hand = [int(g[len(prefix) :]) for g in end if g.startswith(prefix)]
         assert "win" in verdict(hand + [21])
-    for extra in ("南食糊", "南槓", "摸", "過", "埋單"):
+    play(south, "out3_1_4")
+    play(south + "埋單", "bill3_1_4")
+    play("三番封頂" + south + "埋單", "bill3_1_3")
+    for extra in ("南食糊", "南槓", "摸", "過"):
         assert play(south + extra) == end
     inventory(south, end)
 
     # North discards 一筒. East's 1番 win outranks West's 2番 win,
     # but going for a chow or passing instead lets West take the tile.
-    north = "開枱001106摸打四索摸打八索摸打六筒摸打五索摸打二萬摸打東摸打五萬摸打九索摸打九萬摸打五萬摸打七筒摸打九索摸打二索"
+    north = records.EAST_FIRST
     offer = play(north, "live3mayWin", "remain32")
+    # A bill request cannot give up East's priority and award West a win.
+    play(north + "埋單", "invalid", "live3mayWin", "remain32")
+    play(north + "過埋單", "bill2_3_2")
     assert "mayChow" not in offer
     play(north + "北食糊埋單", "bill0_3_1")
     west = play(north + "過", "status6_9_False", "remain32")
@@ -331,9 +305,11 @@ def priority_cases():
 
     # The last wall tile can still be claimed. Passing awards South the
     # win on this very discard, rather than drawing or ending in 流局.
-    last = "開枱011330摸打六筒摸打一萬摸打七筒摸打三筒摸打三萬摸打九萬摸打四索摸打七萬摸打南摸打一索摸打中摸打五萬摸打白摸打七索摸打一索摸打北摸打二索摸打中摸打六索摸打五筒摸打一筒"
+    last = records.LAST_DISCARD
     play(last, "live3mayWin", "passHint", "remain0")
     play(last + "過", "status5_13_False", "remain0")
+    play(last + "埋單", "invalid", "live3mayWin", "remain0")
+    play(last + "過埋單", "bill1_3_1")
     play(last + "北食糊", "finishclaimed", "remain0")
 
 
@@ -349,7 +325,9 @@ def rejection_cases():
         assert [g for g in rejected if g.startswith("face")] == [
             g for g in before if g.startswith("face")
         ]
-        assert not any(g.startswith(("finish", "bill", "printedfaan")) for g in rejected)
+        assert not any(
+            g.startswith(("finish", "bill", "printedfaan")) for g in rejected
+        )
 
     # Every suffix must replay the same error, even if it would otherwise
     # produce claims, replacements, payment, or the end of the wall.
@@ -428,7 +406,7 @@ def rule_cases():
 
     # South discarded 三筒, West played 九萬, then North repeated 三筒.
     # Winning on the repeat is barred, but 上 is still legal.
-    repeat = "開枱000000摸打二萬摸打一筒摸打六筒摸打九索摸打六筒摸打西摸打中摸打東摸打七索摸打一萬摸打七筒摸打八索"
+    repeat = "開枱000000摸打二萬摸打一筒摸打六筒摸打九索摸打六筒摸打西摸打七索摸打東摸打中摸打一萬摸打七筒摸打八索"
     play(repeat, "live1mayWin")
     play("二番起糊" + repeat, "live1mayWin")
     play("三番起糊" + repeat, "live2mayPung")
@@ -470,13 +448,6 @@ def rule_cases():
     paid = play(won + " b", "bill0_2_2")
     assert play(won + " b b d") == paid
     assert play(won + " d u u") == play("play088423 d xR", "live2mayWin")
-    # South exposed three South winds and won on North's discard.
-    play("開枱699124摸打三索摸打一萬埋單", "open1_p28", "out1_3_1", "bill1_3_1")
-    # South cannot call 上 and immediately discard that same 八索.
-    play(
-        "開枱114摸打一索摸打五筒摸打二索摸打南摸打東摸打六萬摸打九萬摸打八索",
-        "status5_2_False",
-    )
     # The standalone interpretation has no seat or round information.
     loose = [int(g[4:]) for g in play(east) if g.startswith("face")]
     assert loose.count(27) == 3
@@ -507,7 +478,7 @@ def rule_cases():
 
 
 def runtime_cases():
-    # The six-digit opening must not be captured by the older three-digit one.
+    # Match all six digits even when the first three form a valid opening.
     for seed in ("000", "999", "852999", "000033", "123456"):
         name = "開枱" + seed
         assert play(name) == play(
@@ -521,6 +492,8 @@ def runtime_cases():
             assert sorted(got) == sorted(list(rack) + ([] if q else wall[:1]))
     south = "開枱033摸打一萬"
     play(south, "status1_22_False", "live1mayPung", "passHint", "remain82")
+    play(south + "埋單", "invalid", "live1mayPung", "remain82")
+    play("開枱009091摸打四萬過埋單", "invalid", "live2mayPung", "remain81")
     play(south + "過", "remain80", "drawHint")
     assert "river1_22" not in play(south + "南碰", "remain82", "meldp22")
     assert play(south + "南碰返去") == play(south)
@@ -547,7 +520,7 @@ def runtime_cases():
     # These are input records, never passed to the game compiler.
     four = "開枱000002摸打西摸打一筒上四索三索五索打四萬南碰打九索摸打八索摸打四索北碰打八筒南碰"
     play(four, "meldch20_21", "meldp30", "meldp27", "meldp12", "remain63")
-    own = "開枱000003摸打中摸打一萬上五萬四萬六萬打九筒上七萬八萬九萬打四筒摸打三索摸打六萬摸打六索上四筒二筒三筒打九萬摸打一索摸打八筒摸打一萬摸"
+    own = records.OPEN_DRAW
     settled = play(
         own + "埋單", "printedwin", "printedruns", "printedfaan2", "bill0_0_2"
     )
@@ -557,23 +530,26 @@ def runtime_cases():
         play(low + suffix, "invalid")
     play(low + "打四筒", "remain39")
     assert play("#000003#開枱" + own[8:] + "埋單") == settled
-    ron = "開枱000000摸打東上五筒四筒六筒打西摸打中摸打一筒摸打西摸打南摸打九筒摸打西摸打東摸打九索摸打二萬摸打五萬摸打三筒摸打一萬摸打發摸打五筒西碰打九萬摸打白摸打九索摸打四萬西食糊"
+    ron = records.ZERO_FAAN
     play(ron + "埋單", "printedclaimed", "printedfaan0", "bill0_2_0")
-    bot = "開枱001932摸打中摸打中摸打五筒摸打七筒摸打八萬摸打七索摸打七索摸打三萬摸打二萬摸打七萬摸打二筒摸打八筒摸打七索摸打西摸打八筒摸打一萬摸打六筒摸打發"
+    bot = records.NORTH_DRAW
     play(bot, "status7_19_True", "remain12")
-    loss = "開枱004823摸打一筒摸打七萬摸打二萬摸打南摸打南摸打一筒摸打六索摸打五筒摸打九筒摸打五索摸打西摸打九索摸打六筒摸打二索摸打西摸打七索摸打發摸打發摸打四萬"
+    loss = records.EAST_PAYS
     play("二番起糊" + loss, "status7_3_False")
     play("三番起糊" + loss, "remain8", "drawHint")
     play(loss, "status7_3_False", "remain11")
+    play(bot + "埋單", "bill3_3_3")
+    play(loss + "埋單", "bill3_0_2")
     for record in (bot, loss):
         finished = play(record)
-        for extra in ("摸", "埋單", "摸打一萬摸", "過摸", "摸打白摸打二筒", "摸南碰"):
+        for extra in ("摸", "摸打一萬摸", "過摸", "摸打白摸打二筒", "摸南碰"):
             assert play(record + extra) == finished
         assert play(record + "返去") != finished
         assert play("#" + record[2:8] + "#開枱" + record[8:] + "摸") == finished
     # Discard the draw each time, advancing the entire wall without calls.
     empty = "開枱123" + "".join("摸打" + TILES[t] for t in deal("123")[1][::4])
     play(empty, "remain0", "status8_-1_False")
+    play(empty + "埋單", "bill0_0_-1")
     play(empty + "摸", "invalid")
     for rec in (
         south,
@@ -595,6 +571,59 @@ def runtime_cases():
         inventory(rec)
 
 
+def chained_calls():
+    for line, expected in (
+        ("開枱005摸打四萬", ("open1_k3", "river1_22", "remain80")),
+        ("開枱041摸打九索", ("river0_26", "open2_ch10_11", "river2_2", "remain81")),
+        ("開枱003718摸打四萬", ("open1_ch2_3", "open3_p30", "river3_2", "remain83")),
+        ("開枱008003摸打六萬", ("open1_ch4_5", "open3_k19", "river3_16", "remain82")),
+        # South chows, North jumps over West, then West pungs North's 西.
+        (
+            "開枱698983摸打二萬",
+            (
+                "open1_ch0_1",
+                "open3_p33",
+                "open2_p29",
+                "river2_28",
+                "river3_22",
+                "remain82",
+            ),
+        ),
+        # North pungs, South takes North's 白, West and North draw.
+        (
+            "開枱000482摸打北",
+            (
+                "open3_p30",
+                "open1_p33",
+                "river1_8",
+                "river2_31",
+                "river3_31",
+                "remain81",
+            ),
+        ),
+    ):
+        shown = play(line + "睇牌", *expected)
+        inventory(line, shown)
+        inventory(line + "摸")
+        assert play(line + "摸返去睇牌") == shown
+        assert play(line + "返去") == play(line[: line.index("打")])
+        assert play(line + "排牌睇牌") == ordered_rack(shown)
+        assert {x for x in shown if x.startswith("open")} == {
+            x for x in play(line) if x.startswith("open")
+        }
+    assert play("play000482 d xN v") == play("開枱000482摸打北睇牌")
+
+    # South exposes its seat wind, then wins on North's discard.
+    line = records.SOUTH_WIND
+    play(line, "open1_p28", "out1_3_1")
+    play(line + "埋單", "bill1_3_1")
+    play("二番起糊" + line, "drawHint")
+    play("二番起糊南圈" + line + "埋單", "bill1_3_2")
+    assert play("min2 roundS play002414 d xS d x6m b") == play(
+        "二番起糊南圈" + line + "埋單"
+    )
+
+
 def check():
     # All standalone examples, including English, replays and scoring,
     # must work unchanged with the installed font.
@@ -605,8 +634,8 @@ def check():
     rule_cases()
     rejection_cases()
     priority_cases()
-    original_priority_cases()
     runtime_cases()
+    chained_calls()
     pack_cases()
     for text in (
         "開枱",
@@ -619,102 +648,15 @@ def check():
     ):
         assert "frame" not in shape(text)[0]
     for seed in SEEDS:
-        inventory("開枱" + seed)
-        inventory("開枱" + seed + "摸")
-    start = "開枱852"
-    assert play(start) == play("開局八五二") == play(start + "摸打二筒返去返去")
-    assert play(start + "摸") == play(start + "摸打白返去")
-    assert play(start + "摸打發過過過") == play(start + "摸打發摸")
-    assert play(start + "睇牌摸打發") == play(start + "摸打發睇牌")
-    for bad in ["摸打白", "摸摸", "打發", "摸食糊", "摸打二筒碰", "摸打二筒食糊"]:
-        play(start + bad, "invalid")
-    # The initial deal has no replies to any of the three offers.
-    first = start + "摸打二筒"
-    play(first, "river1_32", "river2_27", "river3_33", "remain80", "drawHint")
-    play(first + "摸", "remain79", "face24")
-    assert play(first + "摸返去") == play(first)
-    # The same wall must stop or continue according to the actual discard.
-    pair = "開枱134634摸打"
-    play(pair + "白", "remain82", "mayPung", "mayKong", "passHint")
-    assert "mayKong" not in play(pair + "東", "remain82", "mayPung")
-    # South takes West's 西 so play doubles back before reaching North.
-    play(pair + "白過", "open1_p29", "remain79", "drawHint")
-    west = "開枱134634摸打五萬碰東打六索摸打八筒摸打白摸打六索摸打東摸打四筒摸打六索摸打九索摸打五萬"
-    play(west, "status2_6_False", "mayPung", "passHint", "remain49")
-    play(west + "過", "status3_28_False", "drawHint", "remain48")
-    pung = west + "碰七萬"
-    play(pung, "meldp6", "meldp27")
-    assert play(pung) == play(west + "碰")
-    multi = (
-        start
-        + "摸打五索摸打二筒摸打七索摸打八索摸打三筒摸打三筒上九筒七筒八筒打八萬摸打發"
-    )
-    play(multi, "mayPung", "passHint", "remain53")
-    play(multi + "過", "mayChow", "drawHint", "remain51")
-    chow = multi + "過上七索六索八索"
-    play(chow, "meldch23_24")
-    win = start + "摸打二筒摸打七筒摸打八筒摸打發摸打白食糊"
-    play(win[:-2], "mayWin", "status1_26_False", "remain66")
-    play(win[:-2] + "過", "status3_13_False", "drawHint", "remain62")
-    play(
-        win,
-        "printedruns",
-        "printedclosed",
-        "printedclaimed",
-        "printedfaan2",
-        "plus2",
-        "sealSpot3",
-    )
-    play(win + "埋單", "bill0_1_2")
-    assert play(win + "摸") == play(win)
-    assert play(win + "埋單打九萬埋單") == play(win + "埋單")
-    own = "開枱591633摸打九筒摸打四索摸打北摸打白摸打四索摸"
-    play(own, "printedwin", "printedfaan3", "plus3")
-    play(own + "食糊埋單", "bill0_0_3")
-    loss = "開枱224摸打二萬摸打七萬摸打七萬摸打八萬摸打九萬摸打一筒"
-    play(loss + "埋單", "bill3_0_2")
-    bot_kong = "開枱114摸打一索摸打東摸打西摸打三筒摸打九萬摸打五筒"
-    after = play(bot_kong, "open1_k13", "remain61")
-    assert "river0_13" not in after
-    # The replacement 三萬 becomes South's third copy.
-    assert play(bot_kong + "睇牌").count("hand1_2") == 3
-    run = "開枱699124摸打七萬"
-    play(run, "open1_ch5_6", "mayPung", "remain83")
-    play(run + "過", "remain81", "drawHint")
-    stolen = "開枱006819摸打三筒"
-    closed = play(stolen, "open3_p11", "remain83", "river3_12")
-    assert not any(g.startswith("river0_") for g in closed)
-    assert all(g.endswith("_34") for g in closed if g.startswith("hand"))
-    assert play(stolen + "返去") == play("開枱006819摸")
-    open_win = stolen + "摸打二筒摸打西摸打九筒"
-    play(open_win + "埋單", "out3_3_1", "bill3_3_1")
-    chain = "開枱002摸打七索摸打白摸打五萬摸打二萬"
-    play(chain, "open1_p31", "open2_k26", "open3_ch19_21", "remain65")
-    kong = "開枱134634摸打白槓東"
-    play(kong, "meldk27", "face18", "remain81")
-    empty = "開枱036摸打四筒摸打二萬摸打七萬摸打二筒摸打一索摸打一索摸打一筒摸打九萬上三索四索五索打八索摸打一索摸打一筒摸打發上五萬四萬六萬打三索摸打一萬摸打三萬摸打三筒摸打西摸打六筒摸打北摸打七索摸打北摸打東"
-    play(empty, "remain0", "status8_-1_False")
-    play(empty + "埋單", "bill0_0_-1")
-    for record in (
-        bot_kong,
-        run,
-        run + "過",
-        stolen,
-        open_win,
-        chain,
-        first,
-        west,
-        west + "過",
-        west + "碰",
-        win,
-        own,
-        loss,
-        pung,
-        chow,
-        kong,
-        empty,
-    ):
-        inventory(record)
+        # A numbered game and the same six-digit ticket replay identically.
+        start = "開枱" + seed
+        inventory(start)
+        inventory(start + "摸")
+        move = "摸打" + TILES[full_wall(seed)[52]] + "睇牌"
+        shown = play(start + move)
+        inventory(start + move, shown)
+        if len(seed) == 6:
+            assert shown == play(f"#{seed}#開枱" + move)
     print(
         "Passed all deals, draw and discard, undo, reveal, rejected moves, calls, wins, payments, draw game and tile counts."
     )

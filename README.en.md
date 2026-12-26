@@ -21,7 +21,7 @@ For a surprise hand, open [Shuffled.rtf](examples/Shuffled.rtf), click just to t
 
 ## Three styles, one font
 
-[Compare all three styles](index.html#styles) in the browser. Try sorting four tiles in Regular, then open the same deal in Wide or Board and play from South’s discard.
+[Compare all three styles](examples/web.html) in the browser. Try sorting four tiles in Regular, then open the same deal in Wide or Board and play from South’s discard.
 
 | Style | `MODE` | Try it |
 | --- | ---: | --- |
@@ -44,9 +44,18 @@ Put the [WOFF2](fonts/maa4zoek3.woff2) and [stylesheet](fonts/maa4zoek3.css) tog
 
 See the [Wide and Board examples](docs/en/installation.md#web-font) to embed a full game.
 
-## Try it without installing
+## <a id="playground"></a>Run the playground
 
-Download or clone the repo and open [index.html](index.html) locally. The page opens in Cantonese. Select **English** in the header, then **Play**. The [walkthrough](index.html#start) loads each move into the playground. Select **Board** to switch to Wide and **Wide** to switch back without losing your moves. **Sort** toggles the sorting command in the input. The style comparison and [reference](index.html#reference) work with JavaScript disabled.
+From the project root, run these commands with [Bun](https://bun.sh/) and open the local URL Vite prints.
+
+```sh
+bun install --frozen-lockfile
+bun dev
+```
+
+Use `bun run build:web` to create a standalone static site in `web/dist/`. Run `bun run preview` to serve that build locally.
+
+The page opens in Cantonese. Select **English** in the header, then **Play**. The walkthrough loads each move into the playground. Select **Board** to switch to Wide and **Wide** to switch back without losing your moves. **Sort** toggles the sorting command in the input. The interactive page uses JavaScript. With scripts disabled, open the [standalone style samples](examples/web.html) and [command reference](docs/en/commands.md).
 
 - [打邊隻？](examples/play.html) · Find winning draws in three discard puzzles.
 - [牌譜重溫](examples/record.html) · Replay a hand, change a discard and compare scores.
@@ -56,15 +65,15 @@ Download or clone the repo and open [index.html](index.html) locally. The page o
 
 **Play is experimental.** Each line plays one 136-tile hand without flowers, dealer rotation or cumulative scores. Robbing a kong and liability payments are unsupported. On a blank line, use three or six digits after `開枱` or `play`.
 
-Most deals let you discard up to 24 times and declare four sets. Opponents play closed, and only your wins get a score and settlement. Try `play852` to see opponents call tiles. See [game limits and the nine original deals](docs/en/playing.md#game-limits).
+Try `play698983 d x2m` to see South chow, North pung and West pung in one turn. Each opponent can expose one set. You can declare four sets and discard up to 24 times. Type `b` after any win or draw for all four balances. See [how opponents call](docs/en/playing.md#see-the-opponents-call).
 
 By default, scores range from 0 to 13番. A set of your seat wind adds 1番 in a game. Standalone hands have no assigned seat by default. The [house rules](docs/en/scoring.md) explain which patterns count.
 
-Try `三番起糊八番封頂東圈開枱033` or `min3 cap8 roundE play033`. The [rule prefixes](docs/en/commands.md#house-rules) set a 3番 minimum, an 8番 cap and East as the prevailing wind. A minimum switches the nine original deals to the live engine.
+Try `三番起糊八番封頂東圈開枱033` or `min3 cap8 roundE play033`. The [rule prefixes](docs/en/commands.md#house-rules) set a 3番 minimum, an 8番 cap and East as the prevailing wind.
 
 ## Contributing
 
-See [Contributing](CONTRIBUTING.en.md) for the build, tests and a map of the compiler. The original code is dual-licensed under [MIT](LICENSE-MIT) **or** [Apache-2.0](LICENSE-APACHE), at your choice. The fonts have separate terms.
+Run `bun run` to list project tasks. See [Contributing](CONTRIBUTING.en.md) for the build, tests and a map of the compiler. The original code is dual-licensed under [MIT](LICENSE-MIT) **or** [Apache-2.0](LICENSE-APACHE), at your choice. The fonts have separate terms.
 
 ## Artwork and credits
 

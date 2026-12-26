@@ -1,11 +1,18 @@
 [fmt]
 printWidth = 100
-ignorePatterns = ["index.html", "examples/", "experiments/", "*.md", "pyproject.toml"]
+ignorePatterns = [
+  "web/dist/",
+  "web/src/tiles.ts",
+  "examples/",
+  "experiments/",
+  "*.md",
+  "pyproject.toml",
+]
 
 [lint]
 typeAware = true
 maxWarnings = 0
-ignorePatterns = ["examples/tiles.js"]
+ignorePatterns = ["examples/tiles.js", "web/dist/"]
 
 [lint.categories]
 correctness = "error"

@@ -1,4 +1,4 @@
-name: Check fonts
+name: Check project
 
 on: [push, pull_request]
 
@@ -15,7 +15,41 @@ jobs:
       - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
         with:
           python-version: "3.12"
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
       - run: sudo apt-get update && sudo apt-get install -y libharfbuzz-bin
-      - run: uv run --locked build.py --experiments
-      - run: git diff --exit-code -- fonts examples/tiles.js experiments
-      - run: uv run --locked python -m tests
+      - run: bun run build:fonts
+      - run: git diff --exit-code -- fonts examples/tiles.js web/src/tiles.ts experiments
+      - run: bun run test:fonts
+
+  models:
+    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        model: [turns, claims]
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          python-version: "3.12"
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+      - run: sudo apt-get update && sudo apt-get install -y libharfbuzz-bin
+      - name: Check ${{ matrix.model }} with TLA-Py
+        run: bun run test:${{ matrix.model }}
+
+  website:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          python-version: "3.12"
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+      - run: bun install --frozen-lockfile
+      - run: bun run build:web
+      - run: bun run check
+      - run: bun run release

@@ -1,8 +1,7 @@
-import { m } from "../.cache/paraglide/messages.js";
-import type { Locale } from "../.cache/paraglide/runtime.js";
-import { render } from "preact";
+import { m } from "../../.cache/paraglide/messages";
+import type { Locale } from "../../.cache/paraglide/runtime";
 import { useState, useLayoutEffect, useRef } from "preact/hooks";
-import { codes, tiles, hanNames, rackText, isGame, shuffle, withoutSort } from "./rack";
+import { codes, tiles, hanNames, rackText, isGame, shuffle, withoutSort } from "./rack.ts";
 
 const start = "一萬二萬三萬三筒四筒五筒一索二索三索中中中發";
 const english = "10k 2m 3m 3p 4p 5p 1s 2s 3s R R R green";
@@ -219,17 +218,27 @@ const field = {
   },
 } as const;
 
-function Playground({ language }: { language: Locale }) {
+function gameInURL() {
+  const text = new URLSearchParams(location.search).get("game") ?? "";
+  return isGame(text) && !/[\r\n]/.test(text) ? text : "";
+}
+
+export type Example = { record: string; style: "Regular" | "Wide" | "Board" };
+
+export function Playground({ language, example }: { language: Locale; example: Example | null }) {
   const options = { locale: language };
   const hk = language === "zh-HK";
-  const demo = hk ? "開枱033摸打一萬" : deal;
+  const demo = m.home_record({}, options);
   const entry = useRef<HTMLTextAreaElement>(null);
   const hand = useRef<HTMLTextAreaElement>(null);
   const awards = useRef<HTMLDivElement>(null);
   const diagnosis = useRef<HTMLDivElement>(null);
   const declared = useRef<HTMLDivElement>(null);
-  const [raw, setRaw] = useState(start);
+  const [raw, update] = useState(() => gameInURL() || start);
+  const saved = useRef(gameInURL());
   const probe = useRef<HTMLSpanElement>(null);
+  const pieces = useRef<HTMLSpanElement>(null);
+  const [missingBoard, setMissingBoard] = useState(false);
   const [joinWords, setJoinWords] = useState(false);
   const [square, setSquare] = useState(true);
   const [keyboard, setKeyboard] = useState(true);
@@ -254,14 +263,29 @@ function Playground({ language }: { language: Locale }) {
   const moves = /[上碰槓摸打食]|\b(draw|discard|pung|kong|chow|claim)\b/i.test(raw);
   const supported = !board && !free && /^[ -~]*$/.test(rack.text.trim().replace(hanNames, ""));
 
+  // Keep one history entry per game. Trying a static hand leaves it available
+  // to resume. An explicit clear starts a blank entry so Back still works.
+  function setRaw(value: string, fresh = false) {
+    update(value);
+    const game = isGame(value) ? value : "";
+    if ((!game && !fresh) || game === saved.current) return;
+    const url = new URL(location.href);
+    if (game) url.searchParams.set("game", game);
+    else url.searchParams.delete("game");
+    if (fresh && game) url.hash = "playground";
+    if (fresh || !board) history.pushState(null, "", url);
+    else history.replaceState(null, "", url);
+    saved.current = game;
+  }
+
   // Keep the two native editors independent during IME composition. Only
   // write changes across when the source or rendered rack actually changes.
-  function replace(value: string, focus = false) {
+  function replace(value: string, focus = false, fresh = false) {
     const input = entry.current!;
     input.value = value;
     input.setSelectionRange(value.length, value.length);
     input.scrollLeft = 0;
-    setRaw(value);
+    setRaw(value, fresh);
     if (focus) input.focus({ preventScroll: true });
   }
   useLayoutEffect(() => {
@@ -278,7 +302,11 @@ function Playground({ language }: { language: Locale }) {
     function measure() {
       // The OpenType features have zero advance until the font finds a
       // declared meld or a winning hand. No scoring rules live in JS.
-      if (document.fonts.check("40px maa4zoek3")) setJoinWords(probe.current!.offsetWidth > 0);
+      if (document.fonts.check("40px maa4zoek3")) {
+        setJoinWords(probe.current!.offsetWidth > 0);
+        // Some shapers return no game glyphs while the separate frame still paints.
+        setMissingBoard(pieces.current?.offsetWidth === 0);
+      }
       const score = awards.current!;
       const sets = declared.current!;
       for (const line of [score, sets, diagnosis.current!]) {
@@ -312,20 +340,23 @@ function Playground({ language }: { language: Locale }) {
   }, [board, square]);
 
   useLayoutEffect(() => {
-    replace(start);
+    replace(raw);
+    function restore() {
+      const game = gameInURL();
+      if (game === saved.current) return; // A guide anchor changed.
+      saved.current = game;
+      replace(game || start);
+    }
+    window.addEventListener("popstate", restore);
+    return () => window.removeEventListener("popstate", restore);
   }, []);
   useLayoutEffect(() => {
-    const links = document.querySelectorAll<HTMLAnchorElement>("[data-play]");
-    function load(this: HTMLAnchorElement) {
-      setSquare(this.dataset.style !== "Wide");
-      setFree(false);
-      replace(this.dataset.play!, true);
-    }
-    for (const link of links) link.addEventListener("click", load);
-    return () => {
-      for (const link of links) link.removeEventListener("click", load);
-    };
-  }, [language]);
+    if (!example) return;
+    setSquare(example.style !== "Wide");
+    setFree(false);
+    replace(example.record, true, isGame(example.record));
+    document.getElementById("playground")?.scrollIntoView();
+  }, [example]);
 
   function editRack() {
     const source = entry.current!;
@@ -383,10 +414,16 @@ function Playground({ language }: { language: Locale }) {
           <button
             id="game"
             aria-pressed={board}
-            onClick={() => (board ? setSquare(!square) : replace(demo, true))}
+            onClick={() => (board ? setSquare(!square) : replace(saved.current || demo, true))}
           >
             <Icon name={board ? "swap" : "game"} />
-            {board ? (square ? m.board({}, options) : m.wide({}, options)) : m.play({}, options)}
+            {board
+              ? square
+                ? m.board({}, options)
+                : m.wide({}, options)
+              : saved.current
+                ? m.resume({}, options)
+                : m.play({}, options)}
           </button>
         </div>
         <div class="tools">
@@ -411,6 +448,8 @@ function Playground({ language }: { language: Locale }) {
                   ? (hk ? "開枱" : "play") +
                       String(Math.floor(Math.random() * 1000000)).padStart(6, "0")
                   : shuffle(),
+                false,
+                board,
               )
             }
           >
@@ -421,7 +460,7 @@ function Playground({ language }: { language: Locale }) {
             aria-label={m.reset({}, options)}
             onClick={() => {
               setFree(false);
-              replace(board ? demo : start);
+              replace(board ? demo : start, false, board);
               setSquare(true);
             }}
           >
@@ -438,9 +477,19 @@ function Playground({ language }: { language: Locale }) {
           {supported && moves ? shaped : ""}
         </div>
         {board && (
-          <div class={`cloth ${layout}`} aria-hidden="true">
-            枱
-          </div>
+          <>
+            <span ref={pieces} class="probe pieces" aria-hidden="true">
+              {shaped}
+            </span>
+            <div class={`cloth ${layout}`} aria-hidden="true">
+              枱
+            </div>
+            {missingBoard && (
+              <div class="missing-board" role="status">
+                {m.missingBoard({}, options)}
+              </div>
+            )}
+          </>
         )}
         <textarea
           {...field}
@@ -495,7 +544,7 @@ function Playground({ language }: { language: Locale }) {
           aria-label={m.clear({}, options)}
           title={m.clear({}, options)}
           onClick={() => {
-            replace("");
+            replace("", false, true);
             hand.current!.focus({ preventScroll: true });
           }}
         >
@@ -579,65 +628,3 @@ function Playground({ language }: { language: Locale }) {
     </>
   );
 }
-
-// Swap the prebuilt copy, keeping the live component and its native editors.
-const editor = document.createElement("div");
-const alternate = document.querySelector<HTMLTemplateElement>("#alternate")!.content;
-for (const page of [document, alternate]) {
-  const watch = page.querySelector<HTMLAnchorElement>("#watch")!;
-  const demo = page.querySelector<HTMLDialogElement>("#demo")!;
-  const video = demo.querySelector("video")!;
-  watch.addEventListener("click", (event) => {
-    if (event.metaKey || event.ctrlKey || event.shiftKey || !demo.showModal) return;
-    event.preventDefault();
-    demo.showModal();
-    video.src = watch.href;
-    void video.play().catch(() => {
-      // Native controls remain available when the browser blocks playback.
-    });
-  });
-  demo.addEventListener("close", () => video.pause());
-  demo.querySelector("a")!.addEventListener("click", () => demo.close());
-}
-
-function mount(language: Locale) {
-  document.documentElement.lang = language;
-  document.getElementById("playground")!.replaceChildren(editor);
-  document.title = "麻雀體 · maa4zoek3 — " + document.querySelector(".hero h2")!.textContent;
-  render(<Playground language={language} />, editor);
-  document.getElementById("language")!.addEventListener(
-    "click",
-    () => {
-      const current = document.getElementById("site")!;
-      current.replaceWith(alternate.firstElementChild!);
-      alternate.append(current);
-      mount(language === "en" ? "zh-HK" : "en");
-      document.getElementById("language")!.focus({ preventScroll: true });
-      showGuide(false);
-    },
-    { once: true },
-  );
-}
-mount("zh-HK");
-
-// Resolve deep links even when the heading belongs to a hidden guide.
-function showGuide(scroll = true) {
-  const target = document.getElementById(location.hash.slice(1));
-  const article = target?.closest("article");
-  const section = target?.closest("details");
-  if (section && (article || section.closest("#installation"))) section.open = true;
-  if (!article && document.querySelector("article[hidden]")) return;
-  const links = Array.from(document.querySelectorAll<HTMLAnchorElement>("aside nav a"));
-  const topic =
-    links.find((link) => section && link.hash === "#" + section.id)?.hash ??
-    "#" + (article?.id ?? "commands");
-  for (const link of links) {
-    if (link.hash === topic) link.setAttribute("aria-current", "location");
-    else link.removeAttribute("aria-current");
-  }
-  for (const page of document.querySelectorAll("article"))
-    page.hidden = article ? page !== article : page.id !== "commands";
-  if (article && scroll) target?.scrollIntoView();
-}
-showGuide();
-window.addEventListener("hashchange", () => showGuide());

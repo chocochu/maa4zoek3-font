@@ -419,7 +419,13 @@ def order_hand(tiles, put_blank):
 
 
 def compile_hand(
-    put_blank, *, before_move=(), after_moves=(), extra_marks="", configured=None
+    put_blank,
+    *,
+    before_move=(),
+    after_moves=(),
+    after_score=(),
+    extra_marks="",
+    configured=None,
 ):
     tiles = [f"tile{i}" for i in range(34)]
     for g in [
@@ -519,6 +525,7 @@ def compile_hand(
         "lookup CleanSource { sub [fromPair fromPung] by NULL; } CleanSource;",
         *score(),
         *limits,
+        *after_score,
         *check_size(),
         *order,
         # Replay has removed discards and tile references. Reuse the stock

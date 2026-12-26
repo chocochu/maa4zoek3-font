@@ -2,7 +2,7 @@
 
 [廣東話](../installation.md)
 
-Download [maa4zoek3.ttf](../../fonts/maa4zoek3.ttf) for your device or [maa4zoek3.woff2](../../fonts/maa4zoek3.woff2) for [your website](#web-font). Both include all three styles. You can also [play in the browser](../../index.html) without installing anything.
+Download [maa4zoek3.ttf](../../fonts/maa4zoek3.ttf) for your device or [maa4zoek3.woff2](../../fonts/maa4zoek3.woff2) for [your website](#web-font). Both include all three styles. You can also [play in the browser](../../README.en.md#playground) without installing anything.
 
 After installation, reopen your editor. Select **maa4zoek3** or **麻雀體**, choose **Regular** and type the code below. You should see three tiles.
 
@@ -39,6 +39,8 @@ All seven apps displayed colour tiles, sorted hands and scores. The tests covere
 }
 ```
 
+On macOS 27.3, an AppKit test loaded the packaged font for one process and played `play088423 d xR wwin b` and `開枱088423摸打中西食糊埋單` one character at a time. Both Wide and Board showed the two-faan win and the same settlement after saving and reopening RTF. This checks the native text system. Individual editors may lay out the record differently.
+
 ## Windows
 
 1. In File Explorer, right-click `maa4zoek3.ttf` and select **Install**.
@@ -49,7 +51,11 @@ All seven apps displayed colour tiles, sorted hands and scores. The tests covere
 1. On systems that use [Fontconfig](https://help.gnome.org/system-admin-guide/fonts-user.html), copy `maa4zoek3.ttf` into `~/.local/share/fonts/`. Create the folder if needed.
 2. If the font is missing from your editor, run `fc-cache ~/.local/share/fonts` in a terminal and reopen the editor.
 
+On a clean Debian 12 installation, Fontconfig found all three styles. LibreOffice Writer 7.4.7.2 substituted another font when exporting Styles.rtf to PDF in headless mode. Choosing the family directly produced a black rectangle in the PDF. Avoid this export path for game records.
+
 ## iPhone and iPad
+
+The web keyboard was exercised in Safari on an iOS 27.3 simulator. Installing the TTF and playing a full hand in a native editor on a physical device remain unverified.
 
 1. Save `maa4zoek3.ttf` to Files. In a font installer that accepts local files, such as [iFont](https://getifont.com/), import the file and tap **Install**.
 2. If the installer creates a [configuration profile](https://support.apple.com/en-us/102400), open **Settings → Profile Downloaded**. Check that it contains only the font you requested before installing it. Choose the font in an app that supports custom fonts.
@@ -57,9 +63,11 @@ All seven apps displayed colour tiles, sorted hands and scores. The tests covere
 ## Android
 
 1. In your editor’s font list, look for **Add font** or **Import**. In [Clip Studio Paint](https://support.clip-studio.com/en-us/faq/articles/20210133) (Studio Mode), choose **Text → Tool Property → font name → Add font from files**.
-2. Choose `maa4zoek3.ttf` from Downloads. This adds it to that app. If your editor has no import option, try the [playground](../../index.html).
+2. Choose `maa4zoek3.ttf` from Downloads. This adds it to that app. If your editor has no import option, try the [playground](../../README.en.md#playground).
 
 ## <a id="web-font"></a>Web embedding (WOFF2)
+
+**Browser compatibility.** Chromium 158 on Linux and Chrome 159 on macOS displayed the live game. In headless Chromium 161.0.8219.4 on both platforms, deal 033 showed the frame without the tiles. If the hand is missing, reopen the same URL in another browser.
 
 Put [maa4zoek3.woff2](../../fonts/maa4zoek3.woff2) and [maa4zoek3.css](../../fonts/maa4zoek3.css) together in your site's `fonts/` directory. Add this line to your HTML `<head>`.
 
@@ -79,6 +87,6 @@ Keep each record on one line in a single element. Compact commands avoid browser
 
 ## <a id="checking-the-font"></a>Tiles or board missing?
 
-- **Can’t find the download?** If you opened the site from a local copy, the file is already in the `fonts` folder next to `index.html`.
+- **Can’t find the download?** A checkout already includes both fonts in the top-level `fonts/` folder.
 - **Still seeing `10k2p3s`?** Apply the font to the entire line. If it stays as text, try an editor that supports OpenType substitutions.
-- **Board cut off?** Choose **Wide** or **Board** for the whole line and type `play033dx1m`. Some apps cannot switch variable font styles or display colour. You can [compare the styles in your browser](../../index.html#styles).
+- **Board cut off?** Choose **Wide** or **Board** for the whole line and type `play033dx1m`. Some apps cannot switch variable font styles or display colour. You can [compare the styles in your browser](../../examples/web.html).

@@ -23,6 +23,12 @@ class _Table:
                 del self.wall[:packet]
         self.east = self.hands[0]
         self.melds = []
+        self.sets = [self.melds, [], [], []]
+        self.changed = set()
+        self.seen = set(self.east)
+        self.discards = 0
+        self.inside = sum(t < 27 and t % 9 not in (0, 8) for t in self.east)
+        self.next_call = None
         self.seat = 0
         self.phase = "draw"
         self.offers = {}
@@ -32,14 +38,13 @@ class _Table:
 
     def _draw(self, replacement=False):
         self.east.append(self.wall.pop(-1 if replacement else 0))
+        self.seen.add(self.east[-1])
         self.phase = "discard"
         self.seat = 0
         self.blocked.clear()
 
     def _can_win(self, seat, tile):
-        return "win" in verdict(
-            self.hands[seat] + [tile], self.melds if seat == 0 else ()
-        )
+        return "win" in verdict(self.hands[seat] + [tile], self.sets[seat])
 
     def _loss(self, seat, tile, drawn=False):
         # The status panel holds the winning tile, outside the loose rack.
@@ -59,36 +64,99 @@ class _Table:
         if source and self._can_win(0, tile):
             self.offers["win"] = ()
 
+    def _caller(self, tile):
+        # The bot policy leaves every plausible East offer alone, then
+        # prioritises kongs and scoring pungs over an inside chow.
+        if not self.wall or self.rival:
+            return None
+        if self.seat:
+            if tile in self.seen:
+                return None
+            if tile < 27 and any(
+                t // 9 == tile // 9 and abs(t - tile) <= 2 for t in self.seen
+            ):
+                return None
+            if (tile >= 27 or tile % 9 in (0, 8)) and (
+                self.discards > 1 or self.inside < 2
+            ):
+                return None
+        run = None
+        for q in (1, 2, 3):
+            if q == self.seat or q in self.changed:
+                continue
+            hand = self.hands[q]
+            if hand.count(tile) == 3:
+                return q, (tile,) * 4
+            if (
+                tile in (27 + q, 31, 32, 33)
+                and hand.count(tile) == 2
+                and hand[-1] != tile
+            ):
+                return q, (tile,) * 3
+            if (
+                q == self.seat + 1
+                and tile // 9 == q - 1
+                and 0 < tile % 9 < 8
+                and tile - 1 in hand
+                and tile + 1 in hand
+                and abs(hand[-1] - tile) > 1
+            ):
+                run = q, (tile, tile - 1, tile + 1)
+        return run
+
     def _opponents(self):
         self.offers = {}
-        while self.seat < 3 and self.wall:
-            self.seat += 1
-            hand = self.hands[self.seat]
-            tile = self.wall.pop(0)
-            if self._can_win(self.seat, tile):
-                self._loss(self.seat, tile, True)
-                return
-            # Each bot keeps one suit and discards its oldest tile.
-            if tile // 9 == self.seat - 1:
-                hand.append(tile)
-                tile = hand.pop(0)
+        while self.wall and (self.next_call or self.seat < 3):
+            if self.next_call:
+                self.rivers[self.seat].pop()
+                self.seat, group = self.next_call
+                self.next_call = None
+                hand = self.hands[self.seat]
+                self.changed.add(self.seat)
+                for item in group[1:]:
+                    hand.reverse()
+                    hand.remove(item)
+                    hand.reverse()
+                self.sets[self.seat].append(tuple(sorted(group)))
+                if len(group) == 4:
+                    tile = self.wall.pop()
+                    if self._can_win(self.seat, tile):
+                        self._loss(self.seat, tile, True)
+                        return
+                else:
+                    tile = hand.pop()
+            else:
+                self.seat += 1
+                hand = self.hands[self.seat]
+                tile = self.wall.pop(0)
+                if self._can_win(self.seat, tile):
+                    self._loss(self.seat, tile, True)
+                    return
+                if tile // 9 == self.seat - 1 and not self.sets[self.seat]:
+                    self.changed.add(self.seat)
+                    hand.append(tile)
+                    tile = hand.pop(0)
             self._discard(tile)
             if self.phase == "lost":
                 return
+            if self.contest:
+                self.next_call = self._caller(tile)
+                if self.next_call:
+                    continue
+                self.contest = False
             if self.wall and not self.rival:
                 if self.east.count(tile) >= 2:
                     self.offers["pung"] = (tile, tile)
                 if self.east.count(tile) == 3:
                     self.offers["kong"] = (tile,) * 3
                 if self.seat == 3 and tile < 27:
-                    for start in range(tile - 2, tile + 1):
+                    for i, start in enumerate(range(tile - 2, tile + 1)):
                         run = range(start, start + 3)
                         need = tuple(i for i in run if i != tile)
                         if start // 9 == (start + 2) // 9 and all(
                             i in self.east for i in need
                         ):
-                            self.offers["chow"] = need
-                            break
+                            self.offers[f"chow{i}"] = need
             if self.offers:
                 break
         self.phase = "respond" if self.wall or self.offers else "end"
@@ -118,18 +186,18 @@ class _Table:
                 return False
             self.line += "過"
             self._opponents()
-        elif key in ("pung", "chow", "kong", "win"):
+        elif key in ("pung", "kong", "win") or key.startswith("chow"):
             if self.phase != "respond" or key not in self.offers:
                 return False
             tile = self.rivers[self.seat].pop()
             need = self.offers[key]
-            self.line += " 南西北"[self.seat] if key != "chow" else ""
+            self.line += " 南西北"[self.seat] if not key.startswith("chow") else ""
             if key == "win":
                 self.line += "食糊"
                 self.east.append(tile)
                 self.phase = "won"
                 return True
-            if key == "chow":
+            if key.startswith("chow"):
                 self.line += "上" + "".join(TILES[t] for t in (tile, *need))
                 self.blocked = {
                     t
@@ -172,12 +240,34 @@ class _Table:
             choices = [t for t in self.east if t not in self.blocked]
             if not choices:
                 return False
-            if key == "target":
+            if key.startswith("slot"):
+                # Branch on each distinct legal discard, even if some tiles
+                # are interchangeable or blocked by 食換 after a claim.
+                slots = sorted(set(choices))
+                index = int(key[4:])
+                if index >= len(slots):
+                    return False
+                tile = slots[index]
+            elif key == "target":
                 # Exercise specific offers and the fourth 八萬 on 003256.
-                first = {"033": 0, "009091": 3, "144": 2, "003256": 0, "088423": 31}
+                first = {
+                    "012": 6,
+                    "041": 26,
+                    "000062": 4,
+                    "000261": 29,
+                    "001484": 3,
+                    "000482": 30,
+                    "698983": 1,
+                    "008003": 5,
+                    "033": 0,
+                    "009091": 3,
+                    "144": 2,
+                    "003256": 0,
+                    "088423": 31,
+                }
                 tile = (
                     first.get(seed, choices[0])
-                    if not self.rivers[0]
+                    if not self.discards
                     else (4 if seed == "003256" else choices[0])
                 )
                 if tile not in choices or tile == choices[-1]:
@@ -187,8 +277,11 @@ class _Table:
             self.line += "打" + TILES[tile]
             self.east.remove(tile)
             self.seat = 0
+            self.discards += 1
+            self.contest = True
             self._discard(tile)
             if self.phase != "lost":
+                self.next_call = self._caller(tile)
                 self._opponents()
         return True
 
@@ -196,6 +289,14 @@ class _Table:
 def deal(
     number: Literal[
         "033",
+        "012",
+        "041",
+        "000062",
+        "000261",
+        "001484",
+        "000482",
+        "698983",
+        "008003",
         "009091",
         "144",
         "198",
@@ -231,6 +332,24 @@ def _table():
     return table
 
 
+def _branch():
+    # After a chain, East can be drawing, or discarding after a meld.
+    return (
+        seed in ("698983", "000482", "008003", "000062", "000261", "001484")
+        and len(history) == 3
+        and history[:2] == ("draw", "target")
+        and history[2] in ("draw", "pung", "chow0", "chow1", "chow2")
+    )
+
+
+def discard(index: Literal[0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13]) -> None:
+    global history
+    if _branch():
+        key = f"slot{index}"
+        if _table().move(key):
+            history += (key,)
+
+
 def step(
     key: Literal[
         "draw",
@@ -238,7 +357,9 @@ def step(
         "last",
         "pass",
         "pung",
-        "chow",
+        "chow0",
+        "chow1",
+        "chow2",
         "kong",
         "concealed",
         "add",
@@ -246,10 +367,25 @@ def step(
     ],
 ) -> None:
     global history
-    if not seed:
+    if not seed or (_branch() and key in ("last", "target")):
         return
     table = _table()
-    if seed not in ("033", "009091", "144", "198", "003256", "088423"):
+    if seed not in (
+        "012",
+        "041",
+        "000062",
+        "000261",
+        "001484",
+        "000482",
+        "698983",
+        "008003",
+        "033",
+        "009091",
+        "144",
+        "198",
+        "003256",
+        "088423",
+    ):
         # Discard the newest draw through a win or exhaustion. Branch at
         # South's offer just before a self-draw or another bot's discard win.
         if key not in ("draw", "last") and not (
@@ -258,7 +394,7 @@ def step(
             and key in ("pung", "pass")
         ):
             return
-    elif len(table.rivers[0]) >= 2 and key in ("last", "target"):
+    elif table.discards >= 2 and key in ("last", "target"):
         return
     if table.move(key):
         history += (key,)
@@ -282,6 +418,13 @@ def position_matches() -> bool:
     melds = [tuple(sorted(GROUPS[g[4:]])) for g in names if g.startswith("meld")]
     assert sorted(melds) == sorted(table.melds), table.line
     for seat in range(4):
+        if seat:
+            exposed = [
+                tuple(sorted(GROUPS[g.split("_", 1)[1]]))
+                for g in names
+                if g.startswith(f"open{seat}_")
+            ]
+            assert exposed == table.sets[seat], table.line
         prefix = f"hand{seat}_" if seat else "face"
         hand = [int(g[len(prefix) :]) for g in names if g.startswith(prefix)]
         assert sorted(hand) == sorted(table.hands[seat]), (
@@ -302,7 +445,12 @@ def position_matches() -> bool:
         assert not any(
             g.startswith(("live", "may", "passHint", "drawHint")) for g in names
         ), table.line
-        for extra in ("摸", "埋單", "摸打東摸"):
+        paid = shape(table.line + "埋單睇牌")[0]
+        outcome = next(g for g in names if g.startswith("out"))
+        assert [g.replace(outcome, "bill" + outcome[3:]) for g in names] == paid, (
+            table.line
+        )
+        for extra in ("摸", "摸打東摸"):
             assert shape(table.line + extra + "睇牌")[0] == names, (table.line, extra)
         return True
     if table.phase == "won":

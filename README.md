@@ -12,7 +12,7 @@
 
 ## 第一鋪點打？
 
-想即刻試？下載成個專案，喺瀏覽器開 [index.html](index.html)，撳「開枱」就玩得，唔使裝字體。想喺文字編輯器玩，就先[裝好字體](docs/installation.md)，再開 [Styles.rtf](examples/Styles.rtf)，或者開份富文字文件，揀 **maa4zoek3 → Wide**，用 36 點字試吓。
+想即刻試？[開試打網頁](#playground)，撳「開枱」就玩得，唔使裝字體。想喺文字編輯器玩，就先[裝好字體](docs/installation.md)，再開 [Styles.rtf](examples/Styles.rtf)，或者開份富文字文件，揀 **maa4zoek3 → Wide**，用 36 點字試吓。
 
 喺空白一行打 `開枱033摸打一萬`。你摸咗一隻牌，打咗一萬。輪到南家，佢打咗五索。你手上有兩隻五索，碰唔碰？
 
@@ -29,7 +29,7 @@
 
 ## 一款字體，三種排法
 
-[比較三款字款](index.html#styles)。砌牌用 Regular，開枱就成行揀 Wide 或者 Board。中途轉字款，牌局都會保留。
+[比較三款字款](examples/web.html)。砌牌用 Regular，開枱就成行揀 Wide 或者 Board。中途轉字款，牌局都會保留。
 
 | 字款 | `MODE` | 會見到乜？ |
 | --- | ---: | --- |
@@ -52,9 +52,18 @@
 
 想成張牌枱放上網頁？睇[橫排同四方枱嘅 HTML 例子](docs/installation.md#web-font)。
 
-## 喺網頁試打
+## <a id="playground"></a>喺網頁試打
 
-[跟住第一鋪試打](index.html#start)，撳「四方枱」就會轉做橫排，再撳「橫排」就轉返去。撳「排牌」會自動加指令，再撳一次就會刪走。就算冇開 JavaScript，都睇到字款示範同[指令手冊](index.html#reference)。
+裝好 [Bun](https://bun.sh/) 之後，喺專案根目錄打以下兩行，再開 Vite 顯示嘅本機網址。
+
+```sh
+bun install --frozen-lockfile
+bun dev
+```
+
+想整個獨立網站，跑 `bun run build:web`，成個網站就喺 `web/dist/`。用 `bun run preview` 可以喺本機預覽編譯好嘅版本。
+
+跟住「第一鋪點打？」試打，撳「四方枱」就會轉做橫排，再撳「橫排」就轉返去。撳「排牌」會自動加指令，再撳一次就會刪走。試打網頁要開 JavaScript。冇開嘅話，可以直接睇[字款示範](examples/web.html)同[指令手冊](docs/commands.md)。
 
 - [打邊隻？](examples/play.html)　試玩三條棄牌題，睇吓打邊隻可以叫多幾飛。
 - [牌譜重溫](examples/record.html)　逐步睇返一副牌，試吓改打第二隻，比較番數。
@@ -64,15 +73,15 @@
 
 **開枱仲係實驗玩法。** 一行打一鋪，136 隻牌，唔打花，唔輪莊，唔會跨局計分。暫時冇搶槓同包牌。喺空白文件打 `開枱` 要加三位或者六位數字，開頭嘅零都要打。
 
-大部分牌局你最多出牌 24 次、開四副牌。對手打門清，得你贏先有番數同埋單。想睇對手上、碰、槓，可以試吓 `開枱852`。詳情睇[開枱限制同原本九局嘅分別](docs/playing.md#game-limits)。
+試吓 `開枱698983摸打二萬`，南家上二萬，北家碰白，西家再碰西。每個對手最多開一副，你最多開四副、出牌 24 次。邊家贏或者流局都可以打 `埋單` 睇輸贏。詳情睇[對手點樣嗌牌](docs/playing.md#see-the-opponents-call)。
 
 預設零番起糊、十三番封頂。開咗枱，自己門風嘅刻子或者槓加一番。自己砌牌就要指定座位先有門風。詳情睇[牌型同番數](docs/scoring.md)。
 
-想改規矩，試吓 `三番起糊八番封頂東圈開枱033` 或者 `min3 cap8 roundE play033`。加咗[起糊番數](docs/commands.md#house-rules)，原本嗰九局都會轉用新玩法。
+想改規矩，試吓 `三番起糊八番封頂東圈開枱033` 或者 `min3 cap8 roundE play033`。[起糊番數](docs/commands.md#house-rules)四家都要跟。
 
 ## 一齊整麻雀體
 
-想自己編譯字體、改網頁或者跑測試，可以睇[開發指南](CONTRIBUTING.md)。原創程式碼可以揀用 [MIT](LICENSE-MIT) 或者 [Apache-2.0](LICENSE-APACHE) 授權。字體同圖案另有授權條款。
+喺專案根目錄打 `bun run` 就可以睇晒所有指令。想自己編譯字體、改網頁或者跑測試，可以睇[開發指南](CONTRIBUTING.md)。原創程式碼可以揀用 [MIT](LICENSE-MIT) 或者 [Apache-2.0](LICENSE-APACHE) 授權。字體同圖案另有授權條款。
 
 ## <a id="artwork-and-credits"></a>字款、牌面同鳴謝
 

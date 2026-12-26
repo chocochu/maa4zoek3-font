@@ -18,7 +18,6 @@
   "home_moves": "揀 maa4zoek3 Wide，打 <code>開枱033摸打一萬</code>。南家打五索，接住打 <code>南碰打九筒</code>，碰完再打九筒。",
   "home_continue": "接住呢一鋪玩",
   "home_art": "紅中、一索、五筒，同兩粒紅色骰仔",
-  "home_noscript": "開啟 JavaScript 就可以試打。唔開都可以喺下面<a href=\"#styles\">比較三款字款</a>。",
   "home_first": "第一鋪點打？",
   "home_gameNote": "開枱仲係實驗玩法，一行打一鋪。",
   "home_limits": "睇吓有咩限制",
@@ -53,9 +52,9 @@
   "home_clipQ": "點解幅牌睇唔晒，或者淨係見到文字？",
   "home_clipA": "成行用同一款 Wide 或者 Board，預留大約字體大小 12 倍嘅闊度，唔好自動換行。試吓唔留空格，打 <code>play033dx1m</code>。有啲程式會分開處理中英文，成行用同一種語言會穩陣啲。要見到顏色，程式仲要支援 COLR。",
   "home_saveQ": "點樣留低鋪牌？想隨機開枱又點做？",
-  "home_saveA": "用 RTF 格式儲存就可以連字款一齊留低。同一個局號、同一串指令就會重現同一鋪牌。想抽一局，開 <a href=\"examples/Shuffled.rtf\" download>Shuffled.rtf</a>，喺 24 隻冚埋嘅牌入面揀一隻，撳佢右邊，再打 <code>開枱摸</code>。空白行就要喺「開枱」後面加三位或者六位數字。",
+  "home_saveA": "喺試打區玩，將網址加入書籤就可以續局。網址嘅 game 參數有成份牌譜，收到連結嘅人都可以重播。用 RTF 格式儲存就可以連字款一齊留低。同一個局號、同一串指令就會重現同一鋪牌。想抽一局，開 <a href=\"examples/Shuffled.rtf\" download>Shuffled.rtf</a>，喺 24 隻冚埋嘅牌入面揀一隻，撳佢右邊，再打 <code>開枱摸</code>。空白行就要喺「開枱」後面加三位或者六位數字。",
   "home_rulesQ": "跟邊套港式麻雀規矩？",
-  "home_rulesA": "每鋪 136 隻牌，唔打花，預設零番起糊、十三番封頂。開枱前加 <code>三番起糊八番封頂東圈</code> 就可以<a href=\"#house-rules\">改規矩</a>。暫時冇搶槓同包牌。想知邊幾局對手識上、碰、槓，可以睇<a href=\"#game-limits\">開枱限制</a>。",
+  "home_rulesA": "每鋪 136 隻牌，唔打花，預設零番起糊、十三番封頂。開枱前加 <code>三番起糊八番封頂東圈</code> 就可以<a href=\"#house-rules\">改規矩</a>。暫時冇搶槓同包牌。想知對手幾時會互相上、碰、槓，可以睇<a href=\"#game-limits\">開枱限制</a>。",
   "home_artQ": "啲牌邊個畫㗎？可唔可以用呢款字體？",
   "home_artA": "萬子同番子改自內木一郎嘅 <a href=\"https://github.com/SyaoranHinata/I.Mahjong\">I.Mahjong HK</a>，原作以 GL-MahjongTile 為基礎。索子、一索隻雀同筒子都係為麻雀體畫嘅。毛筆字用咗 <a href=\"https://github.com/Kinutafontfactory/Yuji\">Yuji Boku</a>。使用條款見 <a href=\"licenses/OFL.txt\">SIL Open Font License</a> 同 <a href=\"licenses/I.Mahjong-LICENSE.md\">M+ Fonts License</a>。",
   "home_puzzles": "打邊隻？",
@@ -69,6 +68,7 @@
   "tiles": "砌牌",
   "score": "計番",
   "play": "開枱",
+  "resume": "續局",
   "wide": "橫排",
   "board": "四方枱",
   "sort": "排牌",
@@ -120,5 +120,6 @@
   "chooseTile": "揀一隻牌",
   "claimFirst": "先揀人哋打嗰隻",
   "chooseRun": "{tiles}，再揀手牌",
-  "tapDiscard": "撳牌打出"
+  "tapDiscard": "撳牌打出",
+  "missingBoard": "呢個瀏覽器顯示唔到手牌。複製網址，用另一個瀏覽器開就可以續局。"
 }

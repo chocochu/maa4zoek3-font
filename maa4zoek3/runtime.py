@@ -1,20 +1,19 @@
-"""OpenType transitions for deals that have no compiled game tree."""
+"""OpenType transitions for all game records."""
 
 from . import rules
 from .calls import GROUPS
+from .game import SEATS, TILES, keep_draw, plan_calls
 from .hand import MAX_DISCARDS, ORPHANS, orphans, solver
 from .qualify import qualify
 from .table import join, series
 from .wall import permutations
 
-SEATS = range(1, 4)
 CONTESTS = [(p, q) for p in SEATS for q in SEATS if p != q]
 N = 84
-TILES = range(34)
 
 
 def opening(letters, put, group, stage, definitions):
-    """Run after the nine exact matches, before tagging the command text."""
+    """Recognise a complete seed before tagging the command text."""
     put("live")
     definitions.append(
         "lookup LiveName { "
@@ -70,9 +69,6 @@ def runtime(put, group, stage, definitions):
 
     runs = [k for k in GROUPS if k.startswith("ch")]
 
-    def keep_draw(seat, tile):
-        return tile // 9 == seat - 1
-
     # Test honours first. A lone wind or dragon ends the standard
     # hand check early, keeping long replays within shaping limits.
     count_faces = (
@@ -83,8 +79,6 @@ def runtime(put, group, stage, definitions):
     )
 
     def read_commands():
-        # Parse only commands tagged by an opening. Keep the original tokens
-        # for the compiled deals, including their own Undo and reveal behavior.
         pungs = ["pong", *series("p", 34), *[f"pong{q}" for q in SEATS]]
         kongs = ["kong", *series("k", 34), *[f"kong{q}" for q in SEATS]]
         private = [*series("hide", 34), *series("add", 34)]
@@ -200,14 +194,19 @@ def runtime(put, group, stage, definitions):
         field("backLive")
         field("tickLive")
         field("overLive")
-        field("noTurn")
         field("progress", 85)
         field("fromHead", 84)
         field("fromTail", 84)
         field("wallSlot", 136)
         field("permuted", 136)
         field("physical", 34)
-        deal = ["panel", "stateStart", "progress0"]
+        field("shuffleKey")
+        field("keyDigit", 10)
+        for q in range(4):
+            field(f"dealt{q}_", 34)
+        for i in range(6):
+            field(f"seed{i}_", 10)
+        deal = ["panel", "stateStart"]
         for i in range(52):
             q = (i // 4) % 4 if i < 48 else i - 48
             deal.extend([f"give{q}", f"wallSlot{i}"])
@@ -247,12 +246,18 @@ def runtime(put, group, stage, definitions):
             ],
             "livePass",
         )
+        # A settlement request cannot pass an offer or commit a later win.
+        # Keep it outside the hand replay until this discard is resolved.
+        field("pendingBill")
+        emit(
+            "DeferBill", ["sub [@drops livePass] Ldobill' by pendingBill;"], "livePass"
+        )
         # Remember passes before a claim. They count actionable offers,
         # so West may still be available after passing on South.
         emit(
             "SavePass",
             [
-                "ignore sub livePass' [Ldodraw Ldobill];",
+                "ignore sub livePass' Ldodraw;",
                 "sub livePass' @liveMoves by passDue;",
             ],
             "livePass",
@@ -352,28 +357,38 @@ def runtime(put, group, stage, definitions):
         group("liveRequests", requests)
         return calls
 
-    def draw_wall():
-        emit(
+    def project_round(n):
+        """Assign draws provisionally, retaining the requests for claim chains."""
+
+        def step(name, lines, visible=None):
+            emit(f"Project{n}" + name, lines, visible)
+
+        step("StartClock", ["sub stateStart by stateStart progress0;"])
+        step(
             "Requests",
             [f"sub take{q} by take{q} tickLive frontLive;" for q in range(4)]
-            + ["sub rear by take0 tickLive backLive;"],
+            + [
+                "sub rear by rear tickLive backLive;",
+                *[
+                    f"sub extraDraw{q} by extraDraw{q} tickLive backLive;"
+                    for q in SEATS
+                ],
+            ],
         )
-        emit(
+        step(
             "Clock",
             ["sub [progress84 overLive] tickLive' by overLive;"]
             + [f"sub progress{i} tickLive' by progress{i + 1};" for i in range(N)],
             "@progress tickLive overLive",
         )
-        emit("Over", ["sub overLive [frontLive backLive]' by NULL;"])
-        emit(
+        step("Over", ["sub overLive [frontLive backLive]' by NULL;"])
+        step(
             "Overflow",
-            ["sub take0 overLive by overDraw;"]
-            + [f"sub take{q} overLive by noTurn;" for q in SEATS],
+            ["sub [take0 rear] overLive' by overDraw;"],
         )
-        erase("ClearOver", "noTurn")
 
         for side, req in (("Head", "frontLive"), ("Tail", "backLive")):
-            emit(
+            step(
                 side,
                 [
                     f"sub from{side}{i} {req}' by from{side}{i + 1};"
@@ -382,7 +397,7 @@ def runtime(put, group, stage, definitions):
                 + [f"sub {req}' by from{side}0;"],
                 f"@from{side} {req}",
             )
-        emit(
+        step(
             "Indices",
             [
                 "sub @fromHead by ["
@@ -394,20 +409,41 @@ def runtime(put, group, stage, definitions):
             ],
         )
         for i, orders in reversed(list(enumerate(permutations()))):
-            emit(
+            # Propagate each seed digit beside the slots in a linear walk.
+            # Looking back to the seed for every slot exhausts HarfBuzz's
+            # shaping budget when reassigning the queue after a call.
+            step(
+                f"Copy{i}",
+                [f"sub wallSlot{j} by shuffleKey wallSlot{j};" for j in range(136)],
+            )
+            step(
+                f"Carry{i}",
+                [
+                    f"sub [digit{i}_{d} keyDigit{d}] shuffleKey' by keyDigit{d};"
+                    for d in range(10)
+                ],
+                "shuffleKey @keyDigit",
+            )
+
+            step(
                 f"Mix{i}",
                 [
-                    f"sub digit{i}_{d} @wallSlot' by ["
+                    f"sub keyDigit{d} @wallSlot' by ["
                     + join(f"permuted{j}" for j in order)
                     + "];"
                     for d, order in enumerate(orders)
                 ],
-                "@wallSlot",
+                "@keyDigit @wallSlot",
             )
-            emit(
-                f"Reset{i}", ["sub @permuted by @wallSlot;", f"sub @digit{i} by NULL;"]
+            step(
+                f"Reset{i}",
+                [
+                    "sub [@keyDigit shuffleKey] by NULL;",
+                    "sub @permuted by @wallSlot;",
+                    f"sub @digit{i} by @seed{i}_;",
+                ],
             )
-        emit(
+        step(
             "Faces",
             [
                 "sub @wallSlot by ["
@@ -416,23 +452,64 @@ def runtime(put, group, stage, definitions):
             ],
         )
         # Ignore the surviving count between the last draw and its face.
-        sources = join(f"give{q} take{q}" for q in range(4))
-        emit(
+        sources = (
+            "rear "
+            + join(f"give{q} take{q}" for q in range(4))
+            + " extraDraw1 extraDraw2 extraDraw3"
+        )
+        step(
             "Deal",
             [
                 f"sub {action}{q} @physical' by @{name}{q}_;"
                 for q in range(4)
                 for action, name in (("give", "held"), ("take", "picked"))
-            ],
+            ]
+            + ["sub rear @physical' by @picked0_;"]
+            + [f"sub extraDraw{q} @physical' by @picked{q}_;" for q in SEATS],
             sources + " @physical",
         )
-        erase("Sources", sources)
+
+        # A seat keeps numbered tiles of its preferred suit and cycles the
+        # oldest loose tile out. Other draws go directly to the river.
+        for q in SEATS:
+            step(
+                f"Choose{q}",
+                [
+                    f"sub picked{q}_{t} by picked{q}_{t} "
+                    + (
+                        f"held{q}_{t} shift{q};"
+                        if keep_draw(q, t)
+                        else f"thrown{q}_{t};"
+                    )
+                    for t in TILES
+                ],
+            )
+            step(
+                f"Swap{q}",
+                [
+                    f"sub held{q}_{t} "
+                    + f"@held{q}_ " * 13
+                    + f"shift{q}' by thrown{q}_{t};"
+                    for t in TILES
+                ],
+                f"@held{q}_ shift{q}",
+            )
 
     def opponent_wins():
+        # Settlement survives truncation at the first winning event.
+        field("invoice")
+        emit(
+            "Invoice",
+            ["sub liveCount' [hBill pendingBill] by invoice liveCount;"],
+            "liveCount hBill pendingBill",
+        )
+
         # Evaluate both ways of winning at each point in the draw stream.
         # A seat holds the last thirteen tiles it kept. Keep a temporary
         # copy so the normal discard pass can paint the original history.
         field("botHand", 34)
+        field("pledged", 34)
+        field("frozenDraw")
         field("botOffer", 34)
         for g in ("testBot", "keepBot", "hitBot", "missBot", "forced"):
             field(g)
@@ -458,7 +535,7 @@ def runtime(put, group, stage, definitions):
         )
 
         def symbols(t):
-            return f"botHand{t} botOffer{t} tile{t}"
+            return f"botHand{t} pledged{t} botOffer{t} tile{t}"
 
         defs, counts = solver(
             put,
@@ -518,9 +595,37 @@ def runtime(put, group, stage, definitions):
         # An offer is inserted immediately after its source. Process
         # North first so South comes first on a shared winning discard.
         for q in reversed(SEATS):
+            active = join(field(f"pending{q}_{k}")[0] for k in plans[q])
+            group(f"pending{q}", active.split())
+            definitions.append(
+                f"lookup UnlockSet{q} {{ "
+                + join(
+                    f"sub pending{q}_{k} by {k} lock{GROUPS[k][1]} lock{GROUPS[k][2]};"
+                    for k in plans[q]
+                )
+                + f" }} UnlockSet{q};"
+            )
+            step(
+                f"Unlock{q}",
+                [
+                    f"ignore sub [testBot hitBot missBot] @pending{q}';",
+                    f"sub @pending{q}' lookup UnlockSet{q};",
+                ],
+                f"testBot hitBot missBot @pending{q}",
+            )
+            step(
+                f"Unpledge{q}",
+                [
+                    "sub @pledged' " + "@pledged " * i + f"@pending{q} by NULL;"
+                    for i in (2, 1, 0)
+                ],
+                f"@pledged testBot @pending{q}",
+            )
             emit(
                 f"TestSeat{q}",
                 [f"sub held{q}_{t} by held{q}_{t} botHand{t};" for t in TILES]
+                + [f"sub reserved{q}_{t} by reserved{q}_{t} pledged{t};" for t in TILES]
+                + [f"sub set{q}_{k} by set{q}_{k} pending{q}_{k};" for k in plans[q]]
                 + [
                     f"sub thrown{p}_{t} by thrown{p}_{t} botOffer{t} testBot;"
                     for p in range(4)
@@ -541,11 +646,18 @@ def runtime(put, group, stage, definitions):
                 [f"sub @picked{q}_ @held{q}_ @botHand' by NULL;"],
                 f"@picked{q}_ @held{q}_ @botHand",
             )
+            emit(
+                f"FreezeKeep{q}",
+                [f"sub [@chosen{q} frozenDraw] keepBot' by frozenDraw;"],
+                f"@chosen{q} frozenDraw keepBot",
+            )
             for turn in range(4 * MAX_DISCARDS):
                 emit(
                     f"Try{q}_{turn}",
                     [
                         "sub @botHand' lookup RetireOldest;",
+                        f"sub @pledged' lookup Unpledge{q};",
+                        f"sub @pending{q}' lookup Unlock{q};",
                         f"sub testBot' lookup OneTest{q};",
                     ],
                 )
@@ -556,7 +668,13 @@ def runtime(put, group, stage, definitions):
                         "sub [hitBot missBot]' lookup ClearTest;",
                     ],
                 )
-            erase(f"Scratch{q}", "@botHand keepBot")
+            erase(
+                f"Scratch{q}",
+                f"@botHand keepBot frozenDraw @pledged @pending{q} "
+                + join(plans[q])
+                + " "
+                + join(series("lock", 34)),
+            )
             emit(
                 f"Result{q}",
                 [
@@ -592,7 +710,7 @@ def runtime(put, group, stage, definitions):
         )
         suffix = (
             join(f"@picked{q}_" for q in SEATS)
-            + " @thrown0_ @progress @history @botWins @thrown1_ @thrown2_ @thrown3_ @held1_ @held2_ @held3_ passDue "
+            + " @thrown0_ @progress @history @botWins @thrown1_ @thrown2_ @thrown3_ @held1_ @held2_ @held3_ @chosen passDue "
             + later
         )
         emit(
@@ -611,33 +729,7 @@ def runtime(put, group, stage, definitions):
             emit(f"SelfTile{q}", [f"sub @picked{q}_' won{q} by @thrown{q}_;"])
         erase("ClearPicks", "@picked1_ @picked2_ @picked3_")
 
-    def opponent_discards():
-        # A seat keeps numbered tiles of its preferred suit and cycles the
-        # oldest loose tile out. Other draws go directly to the river.
-        for q in SEATS:
-            field(f"shift{q}")
-            emit(
-                f"Choose{q}",
-                [
-                    f"sub picked{q}_{t} by picked{q}_{t} "
-                    + (
-                        f"held{q}_{t} shift{q};"
-                        if keep_draw(q, t)
-                        else f"thrown{q}_{t};"
-                    )
-                    for t in TILES
-                ],
-            )
-            emit(
-                f"Swap{q}",
-                [
-                    f"sub held{q}_{t} "
-                    + f"@held{q}_ " * 13
-                    + f"shift{q}' by thrown{q}_{t};"
-                    for t in TILES
-                ],
-                f"@held{q}_ shift{q}",
-            )
+    def views():
         stage(
             "LiveOrder",
             ["sub liveFrame' dosort by sortView liveFrame;"],
@@ -945,7 +1037,7 @@ def runtime(put, group, stage, definitions):
                 (
                     "sub retract [retract @progress @thrown0_ @thrown1_ @held1_ @used2_ "
                     "@thrown2_ @held2_ @used3_ @thrown3_ @held3_ @pendingClaim "
-                    "stateDraw @botWins payerLive1 payerLive2 payerLive3]' by NULL;"
+                    "stateDraw @botWins @chosen claimedEast payerLive1 payerLive2 payerLive3]' by NULL;"
                 )
             ],
         )
@@ -995,6 +1087,22 @@ def runtime(put, group, stage, definitions):
             ["sub @pendingClaim' [payerLive1 payerLive2 payerLive3] by NULL;"],
             "@pendingClaim payerLive1 payerLive2 payerLive3",
         )
+        emit(
+            "TakenEast", ["sub @thrown0_' claimedEast by NULL;"], "@throws claimedEast"
+        )
+        erase("ClearEast", "claimedEast")
+        for q in SEATS:
+            emit(
+                f"KeepMeld{q}",
+                [
+                    f"sub @reserved{q}_' "
+                    + f"@reserved{q}_ " * i
+                    + f"@chosen{q} by NULL;"
+                    for i in (2, 1, 0)
+                ],
+                f"@reserved{q}_ @chosen{q}",
+            )
+            emit(f"ReturnMeld{q}", [f"sub @reserved{q}_ by @held{q}_;"])
         emit("AcceptClaim", ["sub @pendingClaim by stateDraw;"])
         # A later move commits the previous decision window. A self-draw
         # in the current window still waits for East to pass earlier offers.
@@ -1012,7 +1120,162 @@ def runtime(put, group, stage, definitions):
         )
         erase("Lost", "fell1 fell2 fell3")
 
+    def settlement():
+        # The status tile and the winner's final loose tiles form a second
+        # scoring input. Only the shared hand scorer assigns faan and caps.
+        reports = []
+        invoices = []
+        finish = []
+        reports_by_seat = {}
+        for q in SEATS:
+            reports_by_seat[q] = []
+            for payer in range(4):
+                source = (
+                    f"ended{q}"
+                    if payer == q
+                    else f"lost{q}"
+                    if not payer
+                    else f"caught{payer}_{q}"
+                )
+                report = field(f"report{q}_{payer}")[0]
+                reports.append(report)
+                reports_by_seat[q].append(report)
+                invoices.append(field(f"invoice{q}_{payer}")[0])
+                put(f"paidBot{q}_{payer}")
+                finish.append(f"sub {source} by {report} liveRack;")
+        group("reports", reports)
+        group("invoices", invoices)
+        emit("Winner", finish)
+        return reports_by_seat, reports
+
+    def price(reports_by_seat, reports):
+        field("priceHead")
+        field("priceLast")
+        field("supplementWin")
+        field("priceDraw")
+        field("priceClaim")
+        for q in SEATS:
+            field(f"source{q}_", 34)
+            emit(
+                f"PriceRack{q}",
+                [
+                    f"sub {rep} by {rep} seat{q} priceHead"
+                    + (" priceDraw" if payer == q else " priceClaim")
+                    + " priceLast;"
+                    for payer, rep in enumerate(reports_by_seat[q])
+                ],
+            )
+            emit(
+                f"OpenPrice{q}",
+                [
+                    f"sub set{q}_{k} seat{q} priceHead' by {k} lock{GROUPS[k][1]} lock{GROUPS[k][2]} priceHead;"
+                    for k in plans[q]
+                ],
+                f"@chosen{q} @seat priceHead",
+            )
+            emit(
+                f"LastTile{q}",
+                [
+                    f"sub [loss{q}_{t} victory{q}_{t}] priceLast' by tile{t};"
+                    for t in TILES
+                ],
+                f"@loss{q}_ @victory{q}_ priceLast",
+            )
+            emit(
+                f"CopyHeld{q}",
+                [
+                    f"sub @held{q}_' "
+                    + f"@held{q}_ " * i
+                    + f"[{join(reports_by_seat[q])}] by @source{q}_;"
+                    for i in range(13)
+                ],
+                f"@held{q}_ @reports",
+            )
+        for t in TILES:
+            definitions.append(
+                f"lookup PushPrice{t} {{ sub priceHead by priceHead tile{t}; }} PushPrice{t};"
+            )
+        for q in SEATS:
+            definitions.append(
+                f"lookup ReturnPrice{q} {{ sub @source{q}_ by @held{q}_; }} ReturnPrice{q};"
+            )
+        for i in range(13):
+            emit(
+                f"PriceTile{i}",
+                [
+                    f"sub source{q}_{t}' lookup ReturnPrice{q} priceHead' lookup PushPrice{t};"
+                    for q in SEATS
+                    for t in TILES
+                ],
+                "@source1_ @source2_ @source3_ priceHead",
+            )
+        erase("PriceHead", "priceHead")
+        emit(
+            "SupplementPrice",
+            ["sub supplementWin priceDraw' by bonus;"],
+            "supplementWin priceDraw",
+        )
+        erase("SupplementPriceEnd", "supplementWin")
+        emit("DecidePrice", ["sub invoice @reports' by @invoices;"], "invoice @reports")
+        erase("ClearInvoice", "invoice")
+        # Keep a base glyph before the temporary hand so unrelated shelves
+        # cannot enter the count. Copy the rules across the board anchors.
+        for g in reports:
+            put("start" + g)
+        group("reportStart", ["start" + g for g in reports])
+
+        # A base before East's rack would block rule propagation, so copy
+        # the settings to this second rack only after East has received them.
+        for kind in ("round", "cap"):
+            emit(
+                "Price" + kind,
+                [
+                    f"sub {g} @seat' lookup Copy{g};"
+                    for g, _, _ in rules.vocabulary()
+                    if g.startswith(kind)
+                ],
+                f"@{kind} @seat",
+            )
+        for g, _, _ in rules.vocabulary():
+            if g.startswith(("round", "cap")):
+                definitions.append(
+                    f"lookup Copy{g} {{ "
+                    + join(f"sub seat{q} by seat{q} {g};" for q in SEATS)
+                    + f" }} Copy{g};"
+                )
+        group("paidBots", [f"paidBot{q}_{p}" for q in SEATS for p in range(4)])
+        emit(
+            "PreparePayment",
+            [
+                "sub @reports by @reportStart;",
+                "sub @invoices by @paidBots;",
+                "sub priceDraw by uni6478;",
+                "sub priceClaim by uni98DF;",
+            ],
+        )
+        return [
+            "lookup ClearPriceTiles { lookupflag UseMarkFilteringSet [@rack @hits]; sub [@reportStart @paidBots] [@rack @hits]' by NULL; } ClearPriceTiles;",
+            "lookup PriceTotal { lookupflag IgnoreMarks; "
+            + join(
+                f"sub {tag}{q}_{payer} faan{n} by {art}{q}_{payer}_{n};"
+                for tag, art in (("startreport", "out"), ("paidBot", "bill"))
+                for q in SEATS
+                for payer in range(4)
+                for n in range(14)
+            )
+            + " } PriceTotal;",
+            "lookupflag 0;",
+        ]
+
     def resume():
+        emit(
+            "EndOnKong",
+            [
+                f"sub @supplements @thrown{q}_ won{q}' by supplementWin won{q};"
+                for q in SEATS
+            ],
+            "@supplements @throws @botWins",
+        )
         erase("Results", "@botWins")
         for p in SEATS:
             emit(
@@ -1058,6 +1321,8 @@ def runtime(put, group, stage, definitions):
                 f"@thrown{q}_ @held{q}_",
             )
             emit(f"Keep{q}", [f"sub @thrown{q}_' @victory{q}_ by NULL;"])
+        emit("PaidWinner", ["sub pendingBill' @ended by NULL;"], "pendingBill")
+        winners = settlement()
         emit(
             "Restore",
             [
@@ -1159,6 +1424,18 @@ def runtime(put, group, stage, definitions):
         rules.carry(stage, "liveRack")
         emit("ShowError", ["sub turnError liveRack' by invalid;"], "turnError liveRack")
         erase("ClearError", "turnError")
+        emit(
+            "DrawReceipt",
+            ["sub liveDone pendingBill' by bill0_0_-1;"],
+            "liveDone pendingBill",
+        )
+        emit(
+            "EarlySettlement",
+            ["sub pendingBill liveRack' by invalid;"],
+            "pendingBill liveRack",
+        )
+        erase("ClearBill", "pendingBill")
+        post_score.extend(price(*winners))
         place_table()
 
     def place_table():
@@ -1208,6 +1485,14 @@ def runtime(put, group, stage, definitions):
             emit(*args)
         group("cellsLive", empty)
         group("pinsLive", anchors)
+        emit(
+            "Exposed",
+            [
+                f"sub set{q}_{k} by baseh{q}_11 open{q}_{k};"
+                for q in SEATS
+                for k in plans[q]
+            ],
+        )
         emit("Blank", ["sub @pinsLive' @cellsLive by NULL;"])
         erase("Vacant", "@cellsLive")
         for q in SEATS:
@@ -1306,12 +1591,41 @@ def runtime(put, group, stage, definitions):
             "sub paidPass by NULL; sub passError by uni932F;",
         ]
 
+    post_score = []
     read_commands()
     replay = request_tiles()
     calls = route_claims()
-    draw_wall()
-    opponent_discards()
+    for q in SEATS:
+        field(f"extraDraw{q}")
+        field(f"shift{q}")
+    project_round(0)
+    plans = plan_calls(calls, field, group, emit, definitions, project_round)
+    erase(
+        "Sources",
+        join(f"give{q} take{q}" for q in range(4))
+        + " rear extraDraw1 extraDraw2 extraDraw3 overLive "
+        + join(f"@seed{i}_" for i in range(6)),
+    )
+    views()
     opponent_wins()
+    # Remember the source before removing any intermediary bot discard.
+    # Otherwise South's claimed tile can make the next meld look like East's.
+    field("claimedEast")
+    definitions.append(
+        "lookup MarkClaim { "
+        + join(
+            f"sub set{q}_{k} by claimedEast set{q}_{k};"
+            for q in SEATS
+            for k in plans[q]
+        )
+        + " } MarkClaim;"
+    )
+    emit("TagEast", ["sub @thrown0_ @chosen' lookup MarkClaim;"], "@throws @chosen")
+    emit(
+        "Taken",
+        ["sub [@thrown1_ @thrown2_ @thrown3_]' @chosen by NULL;"],
+        "@throws @chosen",
+    )
     verify_claims(calls)
     pack_history(replay)
-    return checks, resume, pass_rules()
+    return checks, resume, pass_rules(), post_score, plans

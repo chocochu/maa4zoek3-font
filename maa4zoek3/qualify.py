@@ -140,6 +140,13 @@ def qualify(put, group, definitions, symbols):
                     f"@picked{seat}_ @thrown0_ @thrown1_ @thrown2_ @thrown3_",
                 )
             )
+            more.append(
+                define(
+                    f"ProbeReplacement{seat}",
+                    f"sub @supplements @picked{seat}_ @points' {add};",
+                    f"@supplements @picked{seat}_ @throws",
+                )
+            )
         more.append("lookup ProbeResult")
         if not seat:
             define(

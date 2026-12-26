@@ -109,7 +109,7 @@ def verify():
     samples = [
         "10k2p3s",
         "min3 cap8 roundE play033 d x1m",
-        "南圈開枱699124摸打三索摸打一萬埋單",
+        "南圈開枱002414摸打南摸打六萬埋單",
         "東圈東位一萬二萬三萬三筒四筒五筒一索二索三索東東東發發",
         "1m 2m 3m 3p 4p 5p 1s 2s 3s R R R G draw green",
         "#088423#",
@@ -123,9 +123,9 @@ def verify():
         "play144 d x3m nk",
         "play198 d ck2p",
         "play003256 d x1m np x5m d ak8m",
-        "play134634 d xWh pass v",
+        "play000482 d xN v",
         "play024574 d x3s d win",
-        "開枱002摸打七索摸打白摸打五萬摸打二萬",
+        "開枱698983摸打二萬睇牌",
         "開枱123" + "".join("摸打" + TILES[i] for i in deal("123")[1][::4]),
     ]
     samples.extend("開枱" + seed + "摸睇牌" for seed in SEEDS)

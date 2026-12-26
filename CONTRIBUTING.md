@@ -2,67 +2,63 @@
 
 [English](CONTRIBUTING.en.md)
 
-下載成個專案之後，直接開 [index.html](index.html) 就可以離線玩。想喺文字編輯器試，就先裝 [maa4zoek3.ttf](fonts/maa4zoek3.ttf)，再開 [Styles.rtf](examples/Styles.rtf)。
+用 `bun dev` 開[試打網頁](README.md#playground)。想喺文字編輯器試，就先裝 [maa4zoek3.ttf](fonts/maa4zoek3.ttf)，再開 [Styles.rtf](examples/Styles.rtf)。
 
 ## 編譯字體同跑測試
 
-用 [uv](https://docs.astral.sh/uv/) 同 Python 3.11 或以上版本。字體測試仲要用 HarfBuzz 嘅 `hb-shape`。macOS 可以用 `brew install harfbuzz` 安裝，Ubuntu 就用 `apt install libharfbuzz-bin`。
+喺專案根目錄用 [Bun](https://bun.sh/) 1.5 跑指令。打 `bun run` 就可以睇晒所有指令。淨係改網頁，裝 Bun 就夠。要跑 Python 程式，就要裝埋 [uv](https://docs.astral.sh/uv/)。uv 會按鎖定版本安裝相依套件，跑 TLA-Py 模型嗰陣會用 Python 3.12。字體編譯器支援 Python 3.11 或以上版本。
 
-```sh
-uv run --locked build.py
-uv run --locked python -m tests
-```
-
-第一次編譯會下載兩款字體。兩款都指定咗 Git 版本，下載完會核對 SHA-256，之後就用返 `.cache/` 入面嘅檔案。改完編譯器，記得一次過重新產生 TTF、網頁用嘅 WOFF2 同[試打區嘅牌名對照表](examples/tiles.js)。
-
-想連「開枱」同「四方城」兩款實驗字體一齊編譯，就用 `uv run --locked build.py --experiments`。測試會用「開枱」核對每隻牌嘅數目。CI 會重新編譯全部字體，檢查產生出嚟嘅檔案有冇更新，再跑字體測試。
-
-要測試瀏覽器入面嘅效果，可以安裝 Chromium，或者將 `CHROMIUM_PATH` 設成現有瀏覽器執行檔嘅路徑。
-
-```sh
-uv run --locked --group browser playwright install chromium
-uv run --locked --group browser python -m tests.test_typing
-```
-
-### 改網頁同文件
-
-[網頁版樣式表](fonts/maa4zoek3.css)同 WOFF2 要放喺同一個資料夾。首頁嘅三款字款示範都用呢份 CSS。改完記得重新編譯網頁，瀏覽器測試會直接試 [WOFF2 教學](docs/installation.md#web-font)入面嘅 HTML。
-
-網頁分成 [HTML 範本](web/home.html)、[樣式](web/style.css)同 [Preact 試打區](web/playground.tsx)。Paraglide JS 負責編譯[廣東話](web/messages/zh-HK.json)同[英文](web/messages/en.json)文案，預設用 `zh-HK`。兩邊嘅訊息名稱要一致。`home_` 開頭嘅文案可以包含可信嘅 HTML。
-
-[廣東話文件](docs/)係預設版本，[英文版](docs/en/)用相同檔名。兩邊嘅章節要用相同嘅連結錨點，轉語言先至搵得返同一節。網頁會直接讀呢幾份文件，唔使另外抄一份。
-
-用 Bun 1.5 編譯。改咗範本、文案、TypeScript、文件、CSS、網頁字體或者牌名對照表，都要重新產生 [index.html](index.html) 並一齊提交。編譯時會按檔案內容更新網址入面嘅版本號，等瀏覽器載入新版字體。
+字體測試同模型都要用 HarfBuzz 嘅 `hb-shape`。macOS 可以用 `brew install harfbuzz` 安裝，Ubuntu 就用 `apt install libharfbuzz-bin`。
 
 ```sh
 bun install --frozen-lockfile
-bun run i18n
-bun fmt
-bun check
-bun lint
 bun run build
+bun run check
+bun run test
 ```
 
-裝好相依套件或者改完文案，先跑 `bun run i18n`，等 Bun 嘅型別檢查同 lint 用到最新嘅型別。`bun run build` 亦會自動做呢一步。淨係想檢查格式可以用 `bun fmt --check`。編譯完再跑上面嘅瀏覽器測試，直接開網頁就得，唔使起伺服器。
+- `bun run build` 先跑 `build:fonts`，再跑 `build:web`，等網頁用到最新嘅字體同牌名對照表。
+- `bun run check` 先產生翻譯用嘅型別，再跑 `bun fmt --check`、`bun check` 同 `bun lint`。想直接改好格式就用 `bun fmt`。
+- `bun run test` 會跑字體測試同兩個模型。想分開跑，可以用 `bun run test:fonts` 或者 `bun run test:models`。
+
+第一次編譯字體會下載兩款指定咗 Git 版本嘅字體。下載完會核對 SHA-256，之後就用返 `.cache/` 入面嘅檔案。用 `bun run build:fonts` 可以重新產生 TTF、WOFF2、[牌名對照表](web/src/tiles.ts) 同「開枱」「四方城」兩款實驗字體。測試會用「開枱」核對每隻牌嘅數目。CI 會重新編譯全部字體，檢查有冇檔案未更新。
+
+### 改網頁同文件
+
+[網頁版樣式表](fonts/maa4zoek3.css)同 WOFF2 要放喺同一個資料夾。首頁嘅三款字款示範都用呢份 CSS。
+
+瀏覽器會喺 [HTML 外框](web/index.html) 入面載入 [Preact 首頁](web/src/App.tsx)。想改[試打區](web/src/Playground.tsx)、[手冊導覽](web/src/Guides.tsx)或者[樣式](web/src/style.css)，就改相應嘅檔案。Paraglide JS 負責編譯[廣東話](web/messages/zh-HK.json)同[英文](web/messages/en.json)文案，預設用 `zh-HK`。兩邊嘅訊息名稱要一致。只有支援格式嘅段落先可以用可信嘅行內 HTML。
+
+[廣東話文件](docs/)係預設版本，[英文版](docs/en/)用相同檔名。兩邊嘅章節要用相同嘅連結錨點，轉語言先至搵得返同一節。網頁會直接讀呢幾份文件，唔使另外抄一份。
+
+喺專案根目錄跑 `bun dev`。Vite 會載入[入口檔](web/src/main.tsx)，改完元件或者樣式，網頁就會自動更新。[字體編譯器](maa4zoek3/tiles.py) 會產生 TypeScript 牌名對照表，同埋離線示範用嘅 JavaScript。
+
+用 `bun run build:web` 編譯網站，再用 `bun run preview` 喺本機預覽。將 `web/dist/` 入面嘅檔案全部放上靜態網站就用得。Git 會略過呢個自動產生嘅資料夾。
+
+CI 會編譯兩個語言版本，核對訊息鍵同預留位。兩個 TLA-Py 模型會分開跑。
+
+### 打包發行檔
+
+編譯同測試完，喺 Git 專案入面跑 `bun run release`。程式會將 Git 追蹤緊嘅檔案按工作目錄嘅內容打包，喺 `dist/` 產生桌面版、源碼同網頁版三個 ZIP。見到未追蹤嘅檔案就會停低。記得核對檔案清單，私人牌譜唔好放入 Git。
 
 ### 核對輪次同嗌牌次序
 
 編譯好字體之後，可以喺專案根目錄揀下面其中一個模型嚟跑。兩個都用 [TLA-Py 嘅 Python 引擎](https://tla-py.com/llms.txt)，再經 HarfBuzz 讀取實際字體排出嚟嘅結果。
 
 ```sh
-PYTHONPATH=. uv run --locked --python 3.12 --with tla-python==0.8.0 tla-py tests/model_turns.py --engine python --crashes
-PYTHONPATH=. uv run --locked --python 3.12 --with tla-python==0.8.0 tla-py tests/model_claims.py --engine python --crashes
+bun run test:turns
+bun run test:claims
 ```
 
-[輪次模型](tests/model_turns.py)會另外排一幅 136 隻牌嘅牌牆。每打完一個指令，就核對四家嘅手牌、打過嘅牌、開咗嘅牌、牌牆同輪到邊家。如果食唔到糊，嗰隻牌要留喺出牌嗰家嘅牌河。排牌之後行一步再打「返去」，手牌要繼續排好，其餘牌局要同上一步一樣。模型會喺六個新局試東家頭兩次出牌嘅幾種揀法，有得上就試第一個上法。另外十四局會跟指定牌譜打到食糊或者流局，涵蓋每一對對手之間嘅出銃同食糊，仲有兩次可以搶先嗌牌嘅機會。呢批測試用預設規矩。一般測試另外會核對[唔同起糊番數下邊家先食](docs/playing.md#competing-claims)，同埋原本九局每個食糊結局嘅贏家。
+[輪次模型](tests/model_turns.py)會另外排一幅 136 隻牌嘅牌牆。每打完一個指令，就核對四家嘅手牌、打過嘅牌、開咗嘅牌、牌牆同輪到邊家。如果食唔到糊，嗰隻牌要留喺出牌嗰家嘅牌河。排牌之後行一步再打「返去」，手牌要繼續排好，其餘牌局要同上一步一樣。模型會喺十一局試東家頭兩次出牌嘅幾種揀法，有得上就試第一個上法。另外十四局會跟指定牌譜打到食糊或者流局，涵蓋每一對對手之間嘅出銃同食糊，仲有兩次可以搶先嗌牌嘅機會。呢批測試用預設規矩。一般測試另外會核對[唔同起糊番數下邊家先食](docs/playing.md#competing-claims)，同埋開副、自摸、食出銃同流局之後嘅埋單結果。
 
 [嗌牌模型](tests/model_claims.py)會揀三局，固定第一隻打出嚟嘅牌，逐個試零至三番起糊。每局再試最多四個指令，核對提示、全部 136 隻牌、嗌牌、食糊同埋單，亦會比較「返去」同重新打短一截嘅牌譜。就算牌型啱但唔夠番，食糊失敗都唔可以改變東家嘅手牌。摸咗牌或者開咗一副牌，今次選擇就完結，除非打返去。過一次就放棄嗰隻牌嘅所有叫法。測試結果只涵蓋模型試過嘅局面同指令。
 
 ## 改完點驗？
 
 - 改咗輸入方法或者規矩，附上一個短例子，寫明打乜、應該見到乜，再喺 [tests](tests/) 加返測試。
-- 改咗版面，兩種語言都要[比較三款字款](index.html#styles)。分別打開橫排同四方枱，未揀選文字之前就要睇到手牌。再試一段長牌譜、一次嗌牌同一副計到番嘅牌。
-- 自己玩嘅牌譜請另外儲存。[examples](examples/) 留返畀示範用。想洗過一副牌，可以用 `python3 tools/shuffle.py`，程式會喺目前目錄另存新檔。
+- 改咗版面，喺試打網頁用兩種語言比較三款字款。分別打開橫排同四方枱，未揀選文字之前就要睇到手牌。再試一段長牌譜、一次嗌牌同一副計到番嘅牌。
+- 自己玩嘅牌譜請另外儲存。[examples](examples/) 留返畀示範用。想洗過一副牌，可以用 `bun run shuffle`，程式會喺目前目錄另存新檔。
 
 ## 字體入面點運作？
 
@@ -85,7 +81,7 @@ PYTHONPATH=. uv run --locked --python 3.12 --with tla-python==0.8.0 tla-py tests
 
 [rules.py](maa4zoek3/rules.py) 定義行頭嘅設定。[qualify.py](maa4zoek3/qualify.py) 會試砌手牌，判斷對手夠唔夠番食糊、幾時要出提示同過咗之後點處理。改牌型番數嗰陣，記得同步更新一至三番起糊嘅判斷同最後計番嘅規則。
 
-[compiler.py](maa4zoek3/compiler.py) 負責將規則接駁到兩套玩法。原本九局由 [game.py](maa4zoek3/game.py) 喺編譯時預先計好各種走法。其他局號同設咗起糊番數嘅牌局，就由 [runtime.py](maa4zoek3/runtime.py) 產生規則，排字嗰陣先派牌同重播。
+[compiler.py](maa4zoek3/compiler.py) 將計番同牌局接埋。[runtime.py](maa4zoek3/runtime.py) 產生 OpenType 規則，排字嗰陣派牌同重播。[game.py](maa4zoek3/game.py) 決定對手幾時嗌牌。每次有人嗌牌，都要重新計過跟住邊家摸邊隻，先可以再嗌。每個對手最多開一副，所以最多重計三次。
 
 [styles.py](maa4zoek3/styles.py) 最後加上三款字款。`MODE` 軸透過 MVAR 改行高。Wide 會換成橫排用嘅圖案，再調整定位點。三款字款共用同一套指令同牌局狀態。
 

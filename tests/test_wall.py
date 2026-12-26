@@ -64,8 +64,8 @@ def check():
     assert wall[:14].count("face4") == 4 and wall[-1] != wall[14]
     prefix = [t for t in wall[:14] if t != "face4"] + ["meldh4"]
     assert shape([record, record + "打二索摸"]) == [
-        prefix + [wall[-1], "nothing"],
-        prefix + [wall[14], "nothing"],
+        prefix + [wall[-1], "notWon"],
+        prefix + [wall[14], "notWon"],
     ]
     plain = [
         "一萬二萬三萬四筒五筒六筒二索三索九索中中中發發打九索摸北打北摸四索",

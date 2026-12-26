@@ -4,9 +4,9 @@
 
 A **command** is what you type. A **prompt** is what the font shows you. The whole line is your **game record**.
 
-[Base mode and tile inputs](#tiles-and-hand-records) · [English game commands](#english-game-commands) · [Prompts](#read-the-table) · [Calls and kongs](#claim-a-tile) · [Undo and settlement](#inspect-undo-and-settle) · [Examples](#try-a-complete-example) · [Original deals](#the-nine-original-deals)
+[Base mode and tile inputs](#tiles-and-hand-records) · [English game commands](#english-game-commands) · [Prompts](#read-the-table) · [Calls and kongs](#claim-a-tile) · [Undo and settlement](#inspect-undo-and-settle) · [Examples](#try-a-complete-example)
 
-Use [maa4zoek3](../../fonts/maa4zoek3.ttf) **Regular** for tiles. Type `10k2p3s` to see 一萬、二筒、三索. For a game, choose **Wide** or **Board** for the whole line. [Compare the three styles](../../index.html#styles) or type a game in the [playground](../../index.html). It opens in Board. Select **Board** to switch to Wide without changing your record.
+Use [maa4zoek3](../../fonts/maa4zoek3.ttf) **Regular** for tiles. Type `10k2p3s` to see 一萬、二筒、三索. For a game, choose **Wide** or **Board** for the whole line. [Compare the three styles](../../examples/web.html) or type a game in the [playground](../../README.en.md#playground). It opens in Board. Select **Board** to switch to Wide without changing your record.
 
 Keep the record together and append moves at the end. The font reads the commands, while your editor controls line spacing. If an app breaks at spaces, use `play033dx1m`. Apps that split the record or disable required OpenType substitutions may show partial output.
 
@@ -54,8 +54,6 @@ Put one space after each English setting. Cantonese settings can touch. If you r
 
 Try `min2 play088423 d xR`. West offers a 2番 win. Append `wwin b` for the receipt. Now try `min3 play088423 d xR`. The same discard falls short, so play moves on to North’s 上 offer.
 
-**Saved games.** Setting a minimum switches the [nine original deals](playing.md#original-deals) to the live engine. The starting tiles and wall stay the same, but your rack appears in deal order and opponents play closed. Their responses can change. A cap or round alone retains the original engine. Changing a prefix replays the whole line.
-
 ## English game commands
 
 The prompts on the board stay in Chinese. Each shortcut performs the same move as the Chinese command. Spaces between moves are optional.
@@ -73,13 +71,12 @@ The prompts on the board stay in Chinese. Each shortcut performs the same move a
 | `c4m2m3m` | `上四萬二萬三萬` | Chow from North. Put the claimed tile first. |
 | `ck2p` | `暗槓二筒` | Concealed kong. |
 | `ak8m` | `加槓八萬` | Add a fourth tile to a pung. |
-| `p` · `k` · `win` | `碰` · `槓` · `食糊` | Short calls on the nine original deals. On new deals these refer to North after a discard. `win` also confirms a self-draw. |
-| `pE` · `kE` | `碰東` · `槓東` | Specify the tile instead of the seat. |
-| `c` | `上` | Short chow on an original deal with only one possible run. |
+| `p` · `k` · `win` | `碰` · `槓` · `食糊` | After a discard these refer to North. `win` also confirms a self-draw. |
+| `pE` · `kE` | `碰東` · `槓東` | Specify the tile discarded by North. |
 | `o`, `sort`, `organize`, `organise` | `排牌` | Sort your loose tiles. |
 | `v` | `睇牌` | Reveal the other hands. |
 | `u` | `返去` | Undo a complete move. Use Delete for a partial word. |
-| `b` | `埋單` | Show balances when settlement is available. |
+| `b` | `埋單` | Show all four balances after any win or draw. |
 
 Use `1m`–`9m` for 萬, `1p`–`9p` for 筒 and `1s`–`9s` for 索. Use these three suffixes for chow. For honours, use `E S W N R G Wh` for 東南西北中發白. In `sp`, South names the player. In `xS`, South names the tile. Long names such as `two dots` are for base mode.
 
@@ -99,14 +96,14 @@ The counter shows the tiles left in the wall and the current action. Look below 
 | 過 | Type `過` to decline this offer and stop at the next decision. |
 | 摸 | Type `摸` to skip all remaining offers this turn and draw. |
 | 自摸 or 食糊 with your score | You won. Type `埋單` for all four balances. |
-| An opponent's 自摸 or 食糊, or 流局 | The hand is over. After an opponent wins in the shuffled pack, typing `摸` or `埋單` keeps the result on screen. Start a new line to deal again. |
+| An opponent's 自摸 or 食糊, or 流局 | The hand is over. Type `埋單` for all four balances. Start a new line to deal again. |
 | 錯 | Finish the command if you're still typing. Otherwise use `返去` for a complete move or Delete for a partial one. |
 
 ## Claim a tile
 
-On a live deal, draw once, then discard. After 碰 or 上, discard directly. A 槓 includes its own replacement draw. If you type `play033 d d`, the second draw shows 錯 and the wall stays at 83. An illegal discard or kong shows 錯. The board stays put even if you keep typing. Undo one command at a time with `u` or `返去` until 錯 clears. For example, `play033 d x9s d u u` restores the first draw with 83 tiles left.
+Draw once, then discard. After 碰 or 上, discard directly. A 槓 includes its own replacement draw. If you type `play033 d d`, the second draw shows 錯 and the wall stays at 83. An illegal discard or kong shows 錯. The board stays put even if you keep typing. Undo one command at a time with `u` or `返去` until 錯 clears. For example, `play033 d x9s d u u` restores the first draw with 83 tiles left.
 
-For the shuffled pack and new numbered deals, **copy the seat shown in gold**. It identifies who discarded the tile. For example, `西碰` takes West's discard, whatever the tile is. Don't add the tile name.
+**Copy the seat shown in gold**. It identifies who discarded the tile. For example, `西碰` takes West's discard, whatever the tile is. Don't add the tile name.
 
 | Command | When to use it | What happens next |
 | --- | --- | --- |
@@ -119,15 +116,15 @@ For the shuffled pack and new numbered deals, **copy the seat shown in gold**. I
 
 **Passing.** Each `過` declines one offer, including all the calls on that tile. You can still claim a later discard. Try `開枱009091摸打四萬`. South offers a 碰. Type `過` and West offers another. Now `西碰` works and `南碰` shows 錯. To go back to South, undo the invalid call and the pass with `返去返去`.
 
-**蘇州過後無艇搭.** On shuffled and new numbered deals, once you let a winning tile pass, you cannot win on another copy of it before your next draw. For example, if South and North both discard 三筒, taking North’s 三筒 for 上 can still be legal. A different winning tile is still available.
+**蘇州過後無艇搭.** Once you let a winning tile pass, you cannot win on another copy of it before your next draw. For example, if South and North both discard 三筒, taking North’s 三筒 for 上 can still be legal. A different winning tile is still available.
 
 **Last discard.** With zero tiles left, the final discard can only be claimed for 食糊. If it wins, accept the gold prompt or type `過` to let the hand end. A draw ends in 流局.
 
-**食換.** After 碰 you cannot immediately discard the same tile. After 上 you cannot immediately discard any tile that would complete a run with the two tiles you used from your rack. For example, after `上四筒二筒三筒`, both 一筒 and 四筒 are off limits for that discard. This applies to both game engines and standalone hand records.
+**食換.** After 碰 you cannot immediately discard the same tile. After 上 you cannot immediately discard any tile that would complete a run with the two tiles you used from your rack. For example, after `上四筒二筒三筒`, both 一筒 and 四筒 are off limits for that discard. This also applies to standalone hand records.
 
 Use full Chinese tile names with `上`, `暗槓` and `加槓`. For example, `打2筒` works for a discard, but a concealed kong needs `暗槓二筒`. The gold `上` prompt needs all three tiles. After 上 or 碰 discard first. You can declare 暗槓 or 加槓 after your own draw or a kong replacement. After a kong, check for 自摸 before discarding. No extra `摸` is needed.
 
-On these deals, bare `碰`, `槓` and `食糊` after a discard refer to **North**. The named forms `碰七筒` and `槓七筒` also refer to North. Using the full seat command avoids ambiguity.
+Bare `碰`, `槓` and `食糊` after a discard refer to **North**. The named forms `碰七筒` and `槓七筒` also refer to North. Using the full seat command avoids ambiguity.
 
 ## Inspect, undo and settle
 
@@ -136,7 +133,7 @@ On these deals, bare `碰`, `槓` and `食糊` after a discard refer to **North*
 | `排牌` | Order loose tiles by 萬, 筒, 索, then 東南西北中發白. Declared sets stay put. |
 | `睇牌` | Reveal all three opponents' hands. To hide them again, remove `睇牌` or undo it while it's the last command. |
 | `返去` | Undo the last complete command. Repeat up to eight times in a row. To reconsider a pass, undo `過` first. |
-| `埋單` | Show balances after your win. Self-draw scores automatically. You can also confirm it with `食糊`. See [how 番 are counted](scoring.md#counting-番). |
+| `埋單` | Show balances after any win or draw. Self-draw scores automatically. You can also confirm it with `食糊`. See [how 番 are counted](scoring.md#counting-番). |
 
 Try `開枱033摸打一萬排牌` or `play033 d x1m sort`. New draws stay sorted. You can still claim 五索 with `南碰` or `sp`. Remove the sort command to go back to deal order, or undo it while it is the last command. Sorting leaves the game and score unchanged. In the playground, **Sort** adds or removes the command for you.
 
@@ -154,14 +151,7 @@ Each line below starts a separate game. Paste one into a blank paragraph. For a 
 | `開枱003256摸打一萬北碰打五萬摸加槓八萬` | Upgrade the 碰 of 八萬 and draw 北. |
 | `開枱088423摸打中西食糊埋單` | Win on West's 三萬. 平糊 and 門前清 give 2番. West pays you 9. |
 | `開枱024574摸打三索摸埋單` | Draw 六索 to win. Each opponent pays you 3. |
-
-## The nine original deals
-
-`852`, `134634`, `224`, `036`, `591633`, `002`, `006819`, `699124` and `114` keep their [original rules](playing.md#original-deals). The other players can call tiles here unless you set a [minimum](#house-rules).
-
-- Follow the short prompts `碰`, `槓` and `食糊` without a seat. You can specify the tile, as in `碰東` or `槓東`. Try `開枱134634摸打白槓東`.
-- Use the full three-tile `上` command. Bare `上` also works when the game has only one possible run.
-- You can expose two sets. `暗槓` and `加槓` are unavailable. `埋單` also works after an opponent wins or the hand ends in a draw.
+| `開枱002414摸打南摸打六萬埋單` | South wins on North’s discard with an exposed pung of 南. North pays 6. |
 
 ## Tiles and hand records
 

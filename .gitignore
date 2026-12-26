@@ -1,4 +1,5 @@
 .cache/
+/project.inlang/cache/
 .venv/
 __pycache__/
 *.py[cod]
@@ -10,5 +11,6 @@ __pycache__/
 /Shuffled*.rtf
 
 /dist/
+/web/dist/
 
 node_modules/

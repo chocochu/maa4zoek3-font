@@ -18,7 +18,6 @@
   "home_moves": "With maa4zoek3 Wide, type <code>開枱033摸打一萬</code> to deal, draw and discard 一萬. Type <code>南碰打九筒</code> to take South’s 五索 and discard 九筒. In English, type <code>play033 d x1m sp x9p</code>.",
   "home_continue": "Continue this hand",
   "home_art": "Illustrated red dragon, one bamboo and five dots tiles with two red dice",
-  "home_noscript": "Enable JavaScript to edit a hand. You can still <a href=\"#styles\">compare the three styles</a> below.",
   "home_first": "Play your first hand",
   "home_gameNote": "Play is experimental. Each line plays one hand.",
   "home_limits": "See game limits",
@@ -53,9 +52,9 @@
   "home_clipQ": "Why is the board clipped or showing plain text?",
   "home_clipA": "Use Wide or Board for the entire record, allow about 12 times your font size in width and turn off wrapping. Try <code>play033dx1m</code> without spaces. Some editors split mixed languages, so stick to English or Cantonese throughout a game. Colour requires COLR support.",
   "home_saveQ": "How do I save a game or get a surprise deal?",
-  "home_saveA": "Save the line as rich text to keep its style. The same number and moves replay the same game. For a surprise, open <a href=\"examples/Shuffled.rtf\" download>Shuffled.rtf</a>, click just after one of the 24 face-down tiles and type <code>開枱摸</code> or <code>play d</code>. On a blank line, include three or six digits after the opening command.",
+  "home_saveA": "Bookmark the playground URL to resume. The game parameter contains the full record, so anyone with the link can replay it. Save the line as rich text to keep its style. The same number and moves replay the same game. For a surprise, open <a href=\"examples/Shuffled.rtf\" download>Shuffled.rtf</a>, click just after one of the 24 face-down tiles and type <code>開枱摸</code> or <code>play d</code>. On a blank line, include three or six digits after the opening command.",
   "home_rulesQ": "Which Hong Kong rules are supported?",
-  "home_rulesA": "Each hand uses 136 tiles without flowers. Scores start at 0番 and cap at 13番. Change the <a href=\"#house-rules\">house rules</a> with prefixes like <code>min3 cap8 roundE</code>. Robbing a kong and liability payments are unsupported. See <a href=\"#game-limits\">game limits</a> for which deals let opponents call tiles.",
+  "home_rulesA": "Each hand uses 136 tiles without flowers. Scores start at 0番 and cap at 13番. Change the <a href=\"#house-rules\">house rules</a> with prefixes like <code>min3 cap8 roundE</code>. Robbing a kong and liability payments are unsupported. See <a href=\"#game-limits\">game limits</a> for how opponents claim tiles from you and each other.",
   "home_artQ": "Who drew the tiles? Can I use the font?",
   "home_artA": "The characters and honours adapt <a href=\"https://github.com/SyaoranHinata/I.Mahjong\">I.Mahjong HK</a> by 內木一郎, based on GL-MahjongTile. The bamboo, bird and circles were drawn for 麻雀體. The brush lettering is <a href=\"https://github.com/Kinutafontfactory/Yuji\">Yuji Boku</a>. See the <a href=\"licenses/OFL.txt\">SIL Open Font License</a> and <a href=\"licenses/I.Mahjong-LICENSE.md\">M+ Fonts License</a> for terms.",
   "home_puzzles": "Discard puzzles",
@@ -69,6 +68,7 @@
   "tiles": "Tiles",
   "score": "Score",
   "play": "Play",
+  "resume": "Resume",
   "wide": "Wide",
   "board": "Board",
   "sort": "Sort",
@@ -120,5 +120,6 @@
   "chooseTile": "Pick a tile",
   "claimFirst": "Pick the discard first",
   "chooseRun": "{tiles} · Pick from your hand",
-  "tapDiscard": "Tap to discard"
+  "tapDiscard": "Tap to discard",
+  "missingBoard": "This browser couldn’t draw the hand. Copy the URL and open it in another browser to resume."
 }

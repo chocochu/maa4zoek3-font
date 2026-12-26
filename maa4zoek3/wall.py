@@ -112,7 +112,7 @@ def rules(blank):
     )
     group("held", [f"tile{i}" for i in range(34)])
     stage("Kong", ["sub vuni69D3 @held ask' by tail;"])
-    new("front", "back", "readDraw", "tick", "overflow", marked=True)
+    new("front", "back", "readDraw", "tick", "overflow", "inspectWall", marked=True)
     masked = new(*["m" + c for c in commands], marked=True)
     stage(
         "Mask",
@@ -122,8 +122,8 @@ def rules(blank):
         "Expand",
         [
             "sub head by " + "front " * 13 + ";",
-            "sub full by " + "front " * SIZE + ";",
-            "sub probe by NULL;",
+            "sub full by inspectWall " + "front " * SIZE + ";",
+            "sub probe by inspectWall;",
             "sub scan by front;",
             "sub endScan by back;",
             "sub ask by readDraw front;",
@@ -173,9 +173,21 @@ def rules(blank):
         )
         stage(f"Reset{i}", ["sub @done by @slot;"])
         stage(f"Pop{i}", [f"sub @d{i} by NULL;"])
+    # 開牌 and 試牌 show the wall, not a hand. Emit final faces directly so
+    # the hand interpreter never scores or counts these slots as loose tiles.
+    group("faces", [f"face{i}" for i in range(34)])
+    stage(
+        "Inspect",
+        [
+            "sub [inspectWall @faces] @slot' by ["
+            + " ".join(f"face{i // 4}" for i in range(SIZE))
+            + "];"
+        ],
+    )
     stage(
         "Finish",
         [
+            "sub inspectWall by NULL;",
             "sub @slot by [" + " ".join(f"tile{i // 4}" for i in range(SIZE)) + "];",
             "sub readDraw by uni6478;",
             "sub overflow by uni932F;",
