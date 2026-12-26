@@ -1,35 +1,8 @@
-"""Recognise a seed and validate the order of live commands."""
+"""Read moves after a seed and validate their order."""
 
-from .. import rules
 from ..game import SEATS
 from ..table import join, series
-from ..tiles import DEALS, DIGITS, SEED_LENGTHS
 from .emitter import RUNS
-
-
-def opening(letters, put, group, stage, definitions):
-    """Recognise a complete seed before tagging the command text."""
-    put("live")
-    definitions.append(
-        "lookup LiveName { "
-        + join(f"sub {letters(w)} by live;" for w in DEALS)
-        + " } LiveName;"
-    )
-    guards = []
-    for n in SEED_LENGTHS:
-        tail = f"[{letters('枱局')}] " + "@numerals " * n
-        guards += [
-            f"ignore sub {letters('開')}' {tail}@numerals;",
-            f"sub {letters('開')}' lookup LiveName {tail};",
-        ]
-    stage("LiveGuard", guards)
-    for i in range(6):
-        group(f"digit{i}", [put(g) for g in series(f"digit{i}_", 10)])
-        prev = "live" if not i else f"@digit{i - 1}"
-        stage(
-            f"LiveSeed{i}",
-            [f"sub {prev} [{letters(abc)}]' by @digit{i};" for abc in DIGITS],
-        )
 
 
 def read_commands(ctx):
@@ -46,7 +19,7 @@ def read_commands(ctx):
     ctx.group("liveMoves", inputs)
     ctx.stage(
         "LiveRead",
-        ["sub [@digit2 @digit5 @liveMoves] @liveKeys' by @liveMoves;"],
+        ["sub [@digit5 @liveMoves] @liveKeys' by @liveMoves;"],
         "IgnoreMarks",
     )
 
@@ -66,7 +39,7 @@ def read_commands(ctx):
         "Turn",
         [
             "sub badTurn @liveMoves' by badTurn;",
-            "ignore sub [@digit2 @digit5] Ldodraw';",
+            "ignore sub @digit5 Ldodraw';",
             "ignore sub [@drops Ldopass] [Ldodraw Ldopass @callsLive]';",
             "ignore sub [@drawnLive @calledLive] @drops';",
             "sub " + "@allKongs " * 4 + "@privateKongs' by badTurn;",
@@ -90,36 +63,7 @@ def read_commands(ctx):
         "IgnoreMarks",
     )
     ctx.field("begin")
-    for n in (2, 5):
-        name = f"LiveBoot{n}"
-        ctx.definitions.append(
-            f"lookup {name} {{ "
-            + join(f"sub digit{n}_{d} by digit{n}_{d} begin;" for d in range(10))
-            + f" }} {name};"
-        )
-        ctx.emit(
-            f"Begin{n}",
-            (["ignore sub @digit2' @digit3;"] if n == 2 else [])
-            + [f"sub @digit{n}' lookup {name};"],
-        )
-    # A ticket carries its seed before the typed settings. Start the
-    # wall after the last setting so wind checks see all thirteen tiles.
-    ctx.definitions.append(
-        "lookup TicketBegin { "
-        + join(f"sub {g} by {g} begin;" for g, _, _ in rules.vocabulary())
-        + " } TicketBegin;"
-    )
-    ctx.emit(
-        "TicketRules",
-        [
-            "ignore sub @settings' @settings;",
-            *[
-                "sub begin " + "@settings " * n + "@settings' lookup TicketBegin;"
-                for n in range(4)
-            ],
-        ],
-    )
-    ctx.emit("TicketMove", ["sub begin' @settings by NULL;"])
+    ctx.emit("Begin", [f"sub digit5_{d} by digit5_{d} begin;" for d in range(10)])
     # Until the wall has been shuffled, only the seed digits are bases.
     for g in (
         "liveFrame",

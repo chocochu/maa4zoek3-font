@@ -32,7 +32,7 @@ def _replay():
     # Discard every draw. This deal plays all 84 wall tiles without a
     # winning hand or opponent meld. Check the full rivers, not just counts.
     line = (
-        "開枱123" + "".join("摸打" + TILES[t] for t in full_wall("123")[52::4]) + "睇牌"
+        "開枱[0]" + "".join("摸打" + TILES[t] for t in full_wall("0")[52::4]) + "睇牌"
     )
     board = shape(line)[0]
     assert "status8_-1_False" in board and "invalid" not in board
@@ -53,8 +53,8 @@ def settings_change_only_the_rules() -> bool:
     if wind != "-":
         han += "東南西北"["ESWN".index(wind)] + "圈"
         en += f"round{wind} "
-    assert shape(en + "play698983 d x2m v")[0] == shape("開枱698983摸打二萬睇牌")[0], en
-    assert shape(han + "開枱123睇牌")[0] == shape("開枱123睇牌")[0], han
+    assert shape(en + "play[1017510] d x2m v")[0] == shape("開枱[1017510]摸打二萬睇牌")[0], en
+    assert shape(han + "開枱[0]睇牌")[0] == shape("開枱[0]睇牌")[0], han
     line, board = _replay()
     assert shape(han + line)[0] == board, han
     # A fixed 13 must hit every possible ceiling, even in a low-minimum game.
@@ -63,7 +63,7 @@ def settings_change_only_the_rules() -> bool:
     # South has an exposed seat wind. The prevailing wind can turn a
     # rejected hand into a win, without changing the deal or wall usage.
     result = shape(han + records.SOUTH_WIND)[0]
-    assert result == shape(en + "play002414 d xS d x6m")[0], en
+    assert result == shape(en + "play[516680] d xS d x6m")[0], en
     assert "remain77" in result and "open1_p28" in result and "invalid" not in result, (
         en
     )

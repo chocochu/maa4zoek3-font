@@ -1,5 +1,5 @@
 import { useState, useLayoutEffect, useRef } from "preact/hooks";
-import { isGame } from "./rack.ts";
+import { gameOpening, isGame } from "./rack.ts";
 
 function gameInURL() {
   const text = new URLSearchParams(location.search).get("game") ?? "";
@@ -8,8 +8,8 @@ function gameInURL() {
 
 export function useRecord(initial: string) {
   const [raw, update] = useState(() => gameInURL() || initial);
-  const saved = useRef(gameInURL());
-  const board = isGame(raw);
+  const opening = gameOpening(raw);
+  const saved = useRef(opening ? raw : "");
   // Keep one history entry per game. Trying a static hand leaves it available
   // to resume. An explicit clear starts a blank entry so Back still works.
   function setRaw(value: string, fresh = false) {
@@ -20,7 +20,7 @@ export function useRecord(initial: string) {
     if (game) url.searchParams.set("game", game);
     else url.searchParams.delete("game");
     if (fresh && game) url.hash = "playground";
-    if (fresh || !board) history.pushState(null, "", url);
+    if (fresh || !opening) history.pushState(null, "", url);
     else history.replaceState(null, "", url);
     saved.current = game;
   }
@@ -36,5 +36,5 @@ export function useRecord(initial: string) {
     return () => window.removeEventListener("popstate", restore);
   }, [initial]);
 
-  return { raw, setRaw, board, saved: saved.current };
+  return { raw, setRaw, opening, saved: saved.current };
 }

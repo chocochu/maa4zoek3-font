@@ -10,6 +10,7 @@ GROUPS = {
 for prefix, size in [("p", 3), ("k", 4), ("h", 4), ("a", 4)]:
     GROUPS.update({f"{prefix}{i}": (i,) * size for i in range(34)})
 
+SCORE_WORDS = ("計番", "score")
 SORT_WORDS = ("排牌", "sort", "organize", "organise")
 
 COMMANDS = {
@@ -204,8 +205,8 @@ def moves(tiles, put_blank, turns):
     defs.append("lookup ReadSuffix {")
     steps.append("lookup AskSuffix {")
     starts = {"space"}
-    for word in ("計番", "score", *SORT_WORDS):
-        target = "checkHand" if word in ("計番", "score") else "sortEnd"
+    for word in (*SCORE_WORDS, *SORT_WORDS):
+        target = "checkHand" if word in SCORE_WORDS else "sortEnd"
         for form in sorted({word, word.title(), word.upper()}):
             letters = " ".join(f"uni{ord(c):04X}" for c in form)
             first, rest = letters.split(" ", 1)

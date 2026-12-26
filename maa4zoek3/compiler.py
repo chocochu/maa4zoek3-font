@@ -1,7 +1,7 @@
 """Compile live play and the hand checker into one OpenType program."""
 
 from io import StringIO
-from string import ascii_letters, ascii_lowercase
+from string import ascii_lowercase
 
 from fontTools.feaLib.builder import Builder
 from fontTools.otlLib.builder import (
@@ -26,19 +26,11 @@ from .layout import layout
 from .offers import decisions
 from .runtime import replay
 from .runtime.board import place_table, resume
-from .runtime.commands import opening
 from .runtime.emitter import Emitter
+from .runtime.seeds import opening
 from .runtime.wins import checks
 from .table import Artwork, join, series
-from .tiles import (
-    DIGITS,
-    LANGUAGES,
-    PLAY,
-    SEED_LENGTHS,
-    game_words,
-    stylistic_sets,
-    tile_input,
-)
+from .tiles import LANGUAGES, discard_prefixes, game_words, stylistic_sets, tile_input
 
 
 def prepare():
@@ -93,72 +85,9 @@ def program(a):
 
     # Only the text following a deal is command input. Tag it in one
     # left-to-right pass so the default tile parser never sees game keys.
-    group("numerals", [letters("".join(DIGITS))])
-    # A pre-shuffled paragraph stores #dddddd# in the RTF. Only the
-    # display changes. On opening, feed the six digits straight into
-    # the existing live shuffle, consuming the trailing # and 開枱.
-    group("ticketDigit", [letters("0123456789")])
-    edge = letters("#")
-    digits = "@ticketDigit " * 6
-    start, table = letters("開枱").split()
-    for g in ("ticket", "covered", "sealed", "opened"):
-        put(g)
-    # Translate a leading play + seed or a ticket's play into the same
-    # opening as 開枱. Leave ordinary words (including "display") alone.
-    put("playStart")
-    group("wordChar", [letters(ascii_letters + "0123456789")])
     raw = sorted(set(cmap.values()) - {"space"})
     group("rawKeys", [*raw, "space"])
     rules.prefixes(letters, put, group, stage, commands)
-    guards = []
-    for word in PLAY:
-        initial, rest = letters(word).split(" ", 1)
-        guards.append(f"ignore sub @wordChar {initial}' {rest};")
-        guards.append(
-            f"sub {edge} {digits}{edge} {initial}' lookup EnglishDeal {rest};"
-        )
-        for gap in ("", "space "):
-            tail = f"{rest} {gap}"
-            for n in SEED_LENGTHS:
-                follow = tail + "@numerals " * n
-                guards.extend(
-                    [
-                        f"ignore sub {initial}' {follow}@numerals;",
-                        f"sub {initial}' lookup EnglishDeal {follow};",
-                    ]
-                )
-    commands.append(
-        "lookup EnglishDeal { "
-        + join(
-            rule(letters(word) + gap, "playStart")
-            for word in PLAY
-            for gap in (" space", "")
-        )
-        + " } EnglishDeal;"
-    )
-    stage("PlayGuard", guards, "IgnoreMarks")
-    stage("PlayStart", [rule("playStart", letters("開枱"))])
-    stage(
-        "Ticket",
-        [
-            f"sub {edge}' {digits}{edge} {start} {table} by live;",
-            f"sub {edge}' {digits}{edge} by ticket;",
-        ],
-        "IgnoreMarks",
-    )
-    # Do not form a ligature across a setting. It would attach the
-    # mark to that ligature and prevent later cross-command tile moves.
-    stage("TicketEdge", [f"sub live {digits}{edge}' by NULL;"])
-    stage(
-        "OpenTicket",
-        [f"sub live {digits}{start}' {table}' by opened;"],
-        "IgnoreMarks",
-    )
-    stage("RemoveTicket", ["sub opened by NULL;"])
-    stage("Conceal", ["sub [ticket covered] @ticketDigit' by covered;"])
-    # Keep the advance on the final character. A single eight-character
-    # ligature would place clicks on the green area inside the seed.
-    stage("TileBack", [f"sub covered {edge}' by sealed;"])
     opening(letters, put, group, stage, commands)
     keys = {g: put("key" + g) for g in [*raw, "space"]}
     # Only game keys are case-insensitive. Static S and s stay distinct.
@@ -167,7 +96,7 @@ def program(a):
     group("gameKeys", keys.values())
     stage(
         "Activate",
-        ["sub [@digit2 @digit5 @gameKeys] @rawKeys' by @gameKeys;"],
+        ["sub [@digit5 @gameKeys] @rawKeys' by @gameKeys;"],
         "IgnoreMarks",
     )
 
@@ -185,8 +114,8 @@ def program(a):
     stage("Keys", [rule(g, dst) for g, dst in singles.items()])
     # Keep incomplete prefixes visible in the footer as an IME commits
     # characters, without interpreting a partly typed discard as a move.
-    prefixes = {"打" + n for n in "一二三四五六七八九123456789"} | set("打食返睇埋")
-    prefixes.update({"x", *("x" + d for d in "123456789")})
+    partial = discard_prefixes()
+    prefixes = set(partial) | set(partial.values()) | set("食返睇埋")
     stage(
         "Typing",
         [

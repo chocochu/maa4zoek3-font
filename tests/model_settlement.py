@@ -94,14 +94,14 @@ def settle() -> None:
 def _case():
     if example == "draw":
         return (
-            "開枱123" + "".join("摸打" + TILES[t] for t in full_wall("123")[52::4]),
+            "開枱[0]" + "".join("摸打" + TILES[t] for t in full_wall("0")[52::4]),
             0,
             0,
             -1,
         )
     return {
         "self": (records.OPEN_DRAW, 0, 0, 2),
-        "discard": ("開枱088423摸打中西食糊", 0, 2, 2),
+        "discard": ("開枱[176667]摸打中西食糊", 0, 2, 2),
         "chicken": (records.ZERO_FAAN, 0, 2, 0),
         "opponent": (records.NORTH_DRAW, 3, 3, 3),
         "loss": (records.EAST_PAYS, 3, 0, 2),

@@ -22,7 +22,7 @@ def vocabulary():
 
 def prefixes(letters, put, group, stage, definitions):
     # Consume the space following each English word, including the final
-    # setting. Only a prefix (or the back of a ticket) can start a chain.
+    # setting. Only a prefix can start a chain.
     rows = list(vocabulary())
     group("settings", [put(g, True) for g, _, _ in rows])
     kinds = ("min", "cap", "seat", "round")
@@ -34,13 +34,9 @@ def prefixes(letters, put, group, stage, definitions):
             words.append(f"sub {letters(form)} space by {g};")
         words.append(f"sub {letters(han)} by {g};")
     definitions.append("lookup ReadSetting { " + " ".join(words) + " } ReadSetting;")
-    edge = letters("#")
     stage(
         "ReadRules",
         [
-            f"sub {edge} "
-            + "@ticketDigit " * 6
-            + f"{edge} @rawKeys' lookup ReadSetting;",
             "ignore sub @rawKeys @rawKeys';",
             "sub @rawKeys' lookup ReadSetting;",
         ],

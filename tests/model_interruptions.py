@@ -39,7 +39,7 @@ def _window():
     # declaration, expected meld, prompt. Resolve wins before lower calls.
     return {
         "kong_chow": (
-            "開枱001484摸打四萬",
+            "開枱[0015083]摸打四萬",
             82,
             ["open3_k3"],
             "北碰",
@@ -47,7 +47,7 @@ def _window():
             "live3mayPung",
         ),
         "pung": (
-            "開枱000062摸打五萬",
+            "開枱[062898]摸打五萬",
             83,
             ["open1_ch3_4"],
             "南碰",
@@ -55,17 +55,17 @@ def _window():
             "live1mayPung",
         ),
         "chow": (
-            "開枱000261摸打西",
+            "開枱[0038988]摸打西",
             82,
             ["open3_k29"],
             "上二筒三筒四筒",
             "meldch10_10",
             "mayChow",
         ),
-        "skip": ("開枱008003摸打六萬", 82, ["open1_ch4_5", "open3_k19"], "", "", ""),
-        "revisit": ("開枱000482摸打北", 81, ["open3_p30", "open1_p33"], "", "", ""),
+        "skip": ("開枱[503464]摸打六萬", 82, ["open1_ch4_5", "open3_k19"], "", "", ""),
+        "revisit": ("開枱[0093660]摸打北", 81, ["open3_p30", "open1_p33"], "", "", ""),
         "three": (
-            "開枱698983摸打二萬",
+            "開枱[1017510]摸打二萬",
             82,
             ["open1_ch0_1", "open3_p33", "open2_p29"],
             "",
@@ -73,7 +73,7 @@ def _window():
             "",
         ),
         "win_pung": (
-            "開枱084772摸打南",
+            "開枱[0008901]摸打南",
             81 if minimum == 3 else 83,
             ["open1_p28"] if minimum == 3 else [],
             "",
@@ -81,7 +81,7 @@ def _window():
             "",
         ),
         "win_chow": (
-            "開枱052868摸打三萬",
+            "開枱[0321824]摸打三萬",
             81 if minimum == 3 else 83,
             ["open1_ch1_2"] if minimum == 3 else [],
             "",

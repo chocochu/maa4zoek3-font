@@ -2,7 +2,7 @@
 
 [廣東話](CONTRIBUTING.md)
 
-Run the [playground](README.en.md#playground) with `bun dev`, or install [maa4zoek3.ttf](fonts/maa4zoek3.ttf) and open [Styles.rtf](examples/Styles.rtf).
+Install [maa4zoek3.ttf](fonts/maa4zoek3.ttf) to try the font. For the website, run `bun install --frozen-lockfile` and `bun dev`. Use `bun run build:web` and `bun run preview` to check the production build.
 
 ## Build and test
 
@@ -62,13 +62,13 @@ Local runs and CI discover the same files with `bun run test:models --list`. For
 | [`bun run test:settlement`](tests/model_settlement.py) | Reads the four signed amounts from each receipt’s colour layers. Checks all 16 winner and payer pairs at 0–13番 plus 流局. Replays 11 games to verify receipt selection, unchanged tiles and undo. |
 | [`bun run test:rules`](tests/model_rules.py) | Tests 220 combinations of four minimums, eleven caps and five round settings. Checks both languages, the initial deal, the final hands and rivers of an exhausted wall, a chain of calls and a wind-dependent win. |
 
-The turn model tries every distinct legal East discard at selected positions after a call or draw on six deals. Elsewhere it uses a smaller selection of discards. Try `開枱001484摸打四萬` to see North’s 槓 take precedence over South’s 上, then type `北碰` to claim North’s 東. The interruptions model checks that naming the wrong seat for 碰 changes only the 錯 indicator. It compares the entire board, including hidden tiles, wall count and prompts, then checks undo. A successful run covers only the positions and choices defined in each model.
+The turn model tries every distinct legal East discard at selected positions after a call or draw on six deals. Elsewhere it uses a smaller selection of discards. Try `開枱[0015083]摸打四萬` to see North’s 槓 take precedence over South’s 上, then type `北碰` to claim North’s 東. The interruptions model checks that naming the wrong seat for 碰 changes only the 錯 indicator. It compares the entire board, including hidden tiles, wall count and prompts, then checks undo. A successful run covers only the positions and choices defined in each model.
 
 ## Making a change
 
 - For an input or rules change, include a short example of the typed text and expected result. Add a regression case under [tests](tests/).
 - For a layout change, check the style comparison in the playground in both languages. Open the Wide and Board examples and check the hand before selecting any text. Try a long record, a claim and a scored hand in the playground.
-- Keep personal games outside [examples](examples/). Use `bun run shuffle` to create a fresh pack in the current directory. It leaves existing files alone.
+- Keep personal games outside [examples](examples/).
 
 ## Inside the font
 

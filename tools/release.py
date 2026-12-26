@@ -17,7 +17,7 @@ def snapshot():
     files = {}
     with open_tar(fileobj=BytesIO(data)) as tree:
         for entry in tree:
-            if entry.isdir():
+            if entry.isdir() or entry.name.lower().endswith(".rtf"):
                 continue
             if not entry.isfile():
                 raise ValueError(f"Unsupported release entry {entry.name}")
@@ -60,13 +60,15 @@ def main():
     ttf = f"{family}.ttf"
     desktop = {
         ttf: files[f"fonts/{ttf}"],
-        "Styles.rtf": files["examples/Styles.rtf"],
-        "Shuffled.rtf": files["examples/Shuffled.rtf"],
         "Start here.txt": (
-            f"裝好 {ttf}，再用文字編輯器開 Styles.rtf。揀 Wide 或者 Board，打 開枱033摸打一萬。\n"
-            "南家打五索，接住打 南碰打九筒 或者 過摸。用 RTF 儲存牌局。\n\n"
-            f"Install {ttf} and open Styles.rtf. Choose Wide or Board and type play033 d x1m.\n"
-            "South discards five bamboo. Append sp x9p or pass d. Save as rich text to resume.\n"
+            f"裝好 {ttf}，揀 Regular，打 10k2p3s 試牌。\n"
+            "成行揀 Wide 或者 Board，打 開枱[12345]摸。\n"
+            "方括號入面係洗牌嘅種子。隨手打一串可打印嘅 ASCII 字元（方括號除外）就可以隨機開一鋪。"
+            "用返同一個種子就派返同一鋪。\n\n"
+            f"Install {ttf}. Choose Regular and type 10k2p3s to see three tiles.\n"
+            "Apply Wide or Board to the whole line and type play[12345] d.\n"
+            "The text in brackets is the seed. Type a random printable ASCII string, "
+            "excluding square brackets, to shuffle. Reuse the seed to repeat the deal.\n"
         ).encode(),
         **licenses,
     }

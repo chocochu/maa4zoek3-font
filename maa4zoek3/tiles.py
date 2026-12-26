@@ -16,7 +16,7 @@ from fontTools.svgLib.path import parse_path
 from fontTools.ttLib import TTFont
 
 from . import BASEFONT, FAMILY, REVISION, ROOT, rules
-from .calls import COMMANDS, GROUPS, SORT_WORDS
+from .calls import COMMANDS, GROUPS, SCORE_WORDS, SORT_WORDS
 from .english import CODES, HONOUR_KEYS, compile_english, names
 from .hand import MAX_DISCARDS, PATTERNS, SEALS, TOTALS, WARNINGS, compile_hand
 
@@ -503,8 +503,6 @@ def stylistic_sets():
 # names used for static hands are not valid inside a game record.
 DEALS = ("開枱", "開局")
 PLAY = ("play", "Play", "PLAY")
-DIGITS = ("0123456789", "零一二三四五六七八九")
-SEED_LENGTHS = (6, 3)
 GAME_CODES = {
     "摸": "d",
     "過": "pass",
@@ -519,6 +517,15 @@ GAME_CODES = {
     "加槓": "ak",
     "上": "c",
 }
+
+
+def discard_prefixes():
+    """Partial discard spellings that the font keeps in the footer."""
+    key = GAME_CODES["打"]
+    words = {"打": key}
+    for rank, n in enumerate(NUM, 1):
+        words["打" + n] = words[f"打{rank}"] = f"{key}{rank}"
+    return words
 
 
 def game_words():
@@ -604,6 +611,13 @@ def write_vocabulary():
         for g, ts in GROUPS.items()
     ]
     game = game_words()
+    # The browser can split mixed scripts before OpenType sees a whole game.
+    # Give each Cantonese move a short spelling for the same action token.
+    english = sorted((key for key in game if key.isascii()), key=len)
+    short = {}
+    for key in english:
+        short.setdefault(game[key], key)
+    aliases = {key: short[token] for key, token in game.items() if not key.isascii()}
     compact = GAME_CODES | {
         tile: key.capitalize()
         for tile, key in zip(TILES[27:], HONOUR_KEYS, strict=True)
@@ -611,10 +625,10 @@ def write_vocabulary():
     syntax = {
         "deals": DEALS,
         "play": PLAY,
-        "digits": "".join(DIGITS),
-        "lengths": SEED_LENGTHS,
+        "discardPrefixes": discard_prefixes(),
         "undo": [key for key, value in game.items() if value == "undo"],
         "sort": [key for key, value in game.items() if value == "sort"],
+        "score": SCORE_WORDS,
         "handSort": SORT_WORDS,
         "handMoves": COMMANDS,
     }
@@ -632,8 +646,10 @@ def write_vocabulary():
         + dumps(compact, ensure_ascii=False, indent=2)
         + ";\nexport const syntax = "
         + dumps(syntax, ensure_ascii=False, indent=2)
-        + ";\nexport const gameWords = "
-        + dumps("|".join(sorted(game, key=len, reverse=True)), ensure_ascii=False)
+        + ";\nexport const gameAliases: Record<string, string> = "
+        + dumps(aliases, ensure_ascii=False, indent=2)
+        + ";\nexport const englishMoves = "
+        + dumps("|".join(reversed(english)))
         + ";\n",
         encoding="utf-8",
     )

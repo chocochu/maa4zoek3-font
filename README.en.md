@@ -2,78 +2,59 @@
 
 [廣東話](README.md)
 
-A Hong Kong mahjong game inside an OpenType font. Type Cantonese or English to draw tiles, score a hand or play against three opponents. Your save file is the text you typed.
+Play Hong Kong mahjong in an OpenType font. Type in Cantonese or English to build a hand, count 番 or play against three opponents. Save the line to resume.
 
-[Desktop TTF](fonts/maa4zoek3.ttf) · [Web WOFF2](fonts/maa4zoek3.woff2) · [Installation](docs/en/installation.md) · [Commands and tile names](docs/en/commands.md) · [Playing guide](docs/en/playing.md) · [Scoring](docs/en/scoring.md)
+[Desktop TTF](fonts/maa4zoek3.ttf) · [Web WOFF2](fonts/maa4zoek3.woff2) · [Installation](docs/en/installation.md)
+
+[Tile inputs](docs/en/tiles-and-hand-records.md) · [Play a hand](docs/en/playing.md) · [Commands](docs/en/commands.md) · [House rules](docs/en/house-rules.md) · [Scoring](docs/en/scoring.md)
 
 ![maa4zoek3 Wide showing South’s 五索 discard with 82 tiles left and the choices 南碰 and 過](docs/maa4zoek3.png)
 
-## Play your first hand
+## Start a game
 
-1. [Install maa4zoek3 on your device](docs/en/installation.md). In a rich text editor, choose **maa4zoek3 → Wide** at about 36 pt. You can also open [Styles.rtf](examples/Styles.rtf) with the styles already selected.
-2. Type `開枱033摸打一萬` or `play033 d x1m` on one line. You’re East. South just discarded 五索.
-3. Append `南碰` or `sp` to claim it, then `打九筒` or `x9p` to discard 九筒. To pass instead, append `過` or `pass`.
-4. Save as rich text to keep the layout. Editing the record replays the hand. Append `返去` or `u` to undo a move.
+Choose **Wide** or **Board**. Type `play[HK 42!] d` to deal and draw. The text in brackets is the [seed](docs/en/commands.md#start-a-game). Type a random printable ASCII string for a random deal. Reuse the exact seed to play the same hand again.
 
-For a surprise hand, open [Shuffled.rtf](examples/Shuffled.rtf), click just to the right of a face-down tile and type `開枱` or `play`. Each of the 24 tiles stores a different seed.
+**Try a pung.** Type `play[205854] d x1m` or `開枱[205854]摸打一萬`. South discards 五索. Append a move on the same line.
 
-**Keep your hand sorted.** Append `排牌` or `sort` to a hand or game. Try `中三索二筒一萬排牌` or `R 3s 2p 1m sort` to see 一萬、二筒、三索、中. In a game, `o` works too. New draws slot into place and declared sets stay put. Remove the command to see the original order again.
+| Move | English | Cantonese |
+| --- | --- | --- |
+| Pung 五索 and discard 九筒 | `sp x9p` | `南碰打九筒` |
+| Pass | `pass` | `過` |
+| Keep tiles sorted | `sort` or `o` | `排牌` |
+| Undo | `u` | `返去` |
 
-## Three styles, one font
+## [Three styles](examples/web.html)
 
-[Compare all three styles](examples/web.html) in the browser. Try sorting four tiles in Regular, then open the same deal in Wide or Board and play from South’s discard.
-
-| Style | `MODE` | Try it |
+| Style | `MODE` | Use |
 | --- | ---: | --- |
-| **Regular** | 0 | `10k2p3s` draws 一萬、二筒、三索. Type a winning 14-tile hand for patterns and 番. |
+| **Regular** | 0 | `10k2p3s` draws 一萬、二筒、三索. A winning 14-tile hand shows patterns and 番. |
 | **Wide** | 0.5 | All three opponents sit above your rack. |
-| **Board** | 1 | The four players sit around a square table. |
+| **Board** | 1 | Four seats around a square table, with you at the bottom. |
 
-The opening command starts the game. Your editor controls the space around it. Apply Wide or Board to the **whole line** to avoid clipping. Switch styles mid-hand without changing the moves. Choose Regular for normal spacing again. For older games, see the [replay compatibility notes](docs/en/playing.md).
+Apply Wide or Board to the whole line. Allow 12 em of width and turn off wrapping. You can omit spaces between commands. Spaces inside brackets are part of the seed. Your editor needs variable fonts and OpenType shaping. Colour requires COLR support.
 
-Use an app that supports variable fonts and OpenType layout. Allow about 12 em of width and keep the record unwrapped in one font and style. If spaces split the game, try `play033dx1m`. Colour depends on COLR support.
+## Rules and limits
 
-## Embed on your website
+- **Experimental play.** One 136-tile hand per line. No flowers, dealer rotation, cumulative scores, robbing a kong or liability payments.
+- You can declare four sets and discard up to 24 times. [Each opponent can expose one set](docs/en/playing.md#see-the-opponents-call).
+- Scores start at 0番 and cap at 13番. Prefix a game with `min3 cap8 roundE` or `三番起糊八番封頂東圈` to [change the rules](docs/en/house-rules.md).
 
-Put the [WOFF2](fonts/maa4zoek3.woff2) and [stylesheet](fonts/maa4zoek3.css) together in `fonts/`. These two lines render three tiles without JavaScript.
+## Embed on a website
+
+Put the [WOFF2](fonts/maa4zoek3.woff2) and [CSS](fonts/maa4zoek3.css) in `fonts/`. Tiles and [full boards](docs/en/installation.md#web-font) work without JavaScript.
 
 ```html
 <link rel="stylesheet" href="fonts/maa4zoek3.css">
 <span class="maa4zoek3">10k2p3s</span>
 ```
 
-See the [Wide and Board examples](docs/en/installation.md#web-font) to embed a full game.
-
-## <a id="playground"></a>Run the playground
-
-From the project root, run these commands with [Bun](https://bun.sh/) and open the local URL Vite prints.
-
-```sh
-bun install --frozen-lockfile
-bun dev
-```
-
-Use `bun run build:web` to create a standalone static site in `web/dist/`. Run `bun run preview` to serve that build locally.
-
-The page opens in Cantonese. Select **English** in the header, then **Play**. The walkthrough loads each move into the playground. Select **Board** to switch to Wide and **Wide** to switch back without losing your moves. **Sort** toggles the sorting command in the input. The interactive page uses JavaScript. With scripts disabled, open the [standalone style samples](examples/web.html) and [command reference](docs/en/commands.md).
-
-## Rules and limits
-
-**Play is experimental.** Each line plays one 136-tile hand without flowers, dealer rotation or cumulative scores. Robbing a kong and liability payments are unsupported. On a blank line, use three or six digits after `開枱` or `play`.
-
-Try `play698983 d x2m` to see South chow, North pung and West pung in one turn. Each opponent can expose one set. You can declare four sets and discard up to 24 times. Type `b` after any win or draw for all four balances. See [how opponents call](docs/en/playing.md#see-the-opponents-call).
-
-By default, scores range from 0 to 13番. A set of your seat wind adds 1番 in a game. Standalone hands have no assigned seat by default. The [house rules](docs/en/scoring.md) explain which patterns count.
-
-Try `三番起糊八番封頂東圈開枱033` or `min3 cap8 roundE play033`. The [rule prefixes](docs/en/commands.md#house-rules) set a 3番 minimum, an 8番 cap and East as the prevailing wind.
-
-## Contributing
-
-Run `bun run` to list project tasks. See [Contributing](CONTRIBUTING.en.md) for the build, tests and a map of the compiler. The original code is dual-licensed under [MIT](LICENSE-MIT) **or** [Apache-2.0](LICENSE-APACHE), at your choice. The fonts have separate terms.
+[Build and contribute](CONTRIBUTING.en.md)
 
 ## Artwork and credits
 
-The 萬子 and 番子 faces adapt [I.Mahjong HK](https://github.com/SyaoranHinata/I.Mahjong/tree/73c507836e6ab30579305257ae3e2a7e1142d066) by 內木一郎, based on Gutenberg Labo’s GL-MahjongTile. © 2013–2020 I.Font Project, [M+ Fonts License](licenses/I.Mahjong-LICENSE.md). maa4zoek3 separates the rank and 萬 for two-colour engraving and replaces the original frames with ivory faces and jade backs.
+The original code is available under [MIT](LICENSE-MIT) or [Apache-2.0](LICENSE-APACHE), at your choice. The fonts and artwork have separate terms.
+
+The 萬子 and 番子 faces adapt [I.Mahjong HK](https://github.com/SyaoranHinata/I.Mahjong/tree/73c507836e6ab30579305257ae3e2a7e1142d066) by 內木一郎, based on Gutenberg Labo’s GL-MahjongTile. © 2013–2020 I.Font Project, [M+ Fonts License](licenses/I.Mahjong-LICENSE.md). We recoloured the rank and 萬 separately and added ivory faces and jade backs.
 
 The circles, bamboo stalks and crested 一索 bird are drawn in [tiles.py](maa4zoek3/tiles.py). References include [Biu Kee’s shop display](https://passiontimes.hk/article/04-28-2019/52609), [張順景 carving 一筒](https://hkfeature.com/artsculture/手雕麻雀師傅張順景/) and [Ko Yun-kan’s bird tile](https://www.scmp.com/news/hong-kong/society/article/3347499/game-over-hong-kong-shop-selling-hand-carved-mahjong-tiles-47-years).
 

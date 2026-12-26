@@ -84,6 +84,7 @@ svg {
 header,
 nav,
 header a,
+.actions,
 .bar,
 .bar div,
 button,
@@ -121,6 +122,21 @@ header nav {
   border-radius: 6px;
   box-shadow: 0 0 0 1.5px var(--ink);
   background: var(--ink);
+}
+.actions {
+  gap: 22px;
+}
+#language {
+  font-weight: 550;
+  font-size: 15px;
+  gap: 6px;
+  min-height: 42px;
+}
+#language:hover {
+  color: var(--accent);
+}
+#language svg {
+  width: 18px;
 }
 .downloads {
   display: flex;
@@ -337,13 +353,15 @@ h2 {
   color: var(--paper);
   caret-color: var(--gold);
   text-align: center;
-  font:
-    normal 9.72cqw/1.15 maa4zoek3,
-    serif;
   white-space: pre;
   filter: drop-shadow(0 0.045em 0.025em #001e14a6);
   overflow: auto;
   scrollbar-width: none;
+}
+#hand:not(.board) {
+  font:
+    normal 9.72cqw/1.15 maa4zoek3,
+    serif;
 }
 #hand::placeholder {
   font: 18px/1.15 sans-serif;
@@ -380,11 +398,26 @@ h2 {
   font-feature-settings: "ss04";
   font-size: 8.8cqw;
 }
-/* Draw the frame in a separate run behind the OpenType pieces. */
+.probe {
+  font-family: maa4zoek3;
+  font-size: 40px;
+  line-height: 1;
+  font-feature-settings: "ss05";
+  white-space: nowrap;
+  position: absolute;
+  visibility: hidden;
+  overflow: hidden;
+  max-width: 100%;
+}
+/* Use the specimen's MODE and tile features. The editor needs its own
+   frame element so the textarea can scroll independently. */
+.board::before {
+  content: none;
+}
 #hand.board,
 .cloth {
-  font: normal min(8.3cqw, 72px)/5.2 maa4zoek3;
-  font-variation-settings: "MODE" 0.5;
+  font-size: min(8.3cqw, 72px);
+  line-height: 5.2;
   field-sizing: fixed;
   width: 12em;
   max-width: 100%;
@@ -394,13 +427,10 @@ h2 {
   text-align: left;
   padding: 0.1em 0.2em;
   overflow: hidden;
-  white-space: pre;
-  word-break: keep-all;
 }
-#hand.board.square,
-.cloth.square {
+#hand.maa4zoek3-board,
+.cloth.maa4zoek3-board {
   font-size: min(8.3cqw, 4.6vh, 48px);
-  font-variation-settings: "MODE" 1;
   line-height: 13;
   height: 13.3em;
 }
@@ -412,7 +442,6 @@ h2 {
   font-feature-settings: "ss08";
   filter: drop-shadow(0 0.045em 0.025em #001e14a6);
 }
-#hand.board,
 .probe.pieces {
   font-feature-settings: "ss07";
 }
@@ -505,6 +534,7 @@ h2 {
   margin: 0 10px;
 }
 .picker {
+  --tile-size: clamp(46px, 5vw, 64px);
   margin: 16px auto 0;
 }
 .command-keys {
@@ -514,15 +544,22 @@ h2 {
   align-items: center;
   gap: 7px;
   font-size: 14px;
-  margin-bottom: 12px;
 }
 .command-keys button {
+  flex-direction: column;
+  min-width: 4em;
   padding: 5px 14px;
   border-radius: 6px;
   background: #032e254d;
   border: 1px solid #faf6e93d;
   min-height: 36px;
   justify-content: center;
+}
+.command-keys kbd {
+  color: var(--gold);
+  font:
+    500 0.93em/1.4 ui-monospace,
+    monospace;
 }
 .command-keys .cancel {
   border-color: transparent;
@@ -532,12 +569,13 @@ h2 {
   color: var(--gold);
   margin-right: 4px;
 }
-.suits span {
-  align-self: center;
-  font-size: 13px;
-  color: #c5ddd0;
-  border-right: 1px solid #faf6e959;
-  padding-right: 16px;
+#key-panel {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 6px;
+  margin-top: 6px;
+  min-height: calc(1.2 * var(--tile-size) + 1.55em + 8px);
 }
 .suits,
 .keys {
@@ -550,7 +588,7 @@ h2 {
   padding: 5px 10px;
   border-radius: 6px;
 }
-.suits [aria-pressed="true"] {
+.suits [aria-selected="true"] {
   color: var(--gold);
   text-decoration: underline;
   text-underline-offset: 5px;
@@ -566,42 +604,20 @@ h2 {
   background: transparent;
 }
 .keys span {
-  font: clamp(46px, 5vw, 64px)/1.2 maa4zoek3;
+  font: var(--tile-size)/1.2 maa4zoek3;
   word-break: keep-all;
 }
 /* Leave room for the open keyboard without shrinking the hand on phones. */
 @media (min-width: 761px) {
-  #playground:has(.picker) .square {
+  #playground:has(.picker) .maa4zoek3-board {
     font-size: clamp(30px, 7.5vh - 35px, 48px);
   }
 }
-#start,
 #styles,
 #installation,
 #reference,
 #faq {
   margin-top: 90px;
-}
-#start > p {
-  margin-top: 12px;
-  color: var(--muted);
-}
-.steps {
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 4%;
-  margin-top: 34px;
-}
-.steps > div {
-  border-top: 1px solid var(--line);
-  padding-top: 20px;
-  display: flex;
-  flex-direction: column;
-  align-items: start;
-}
-.steps b {
-  color: var(--accent);
-  font: 600 16px monospace;
 }
 h3 {
   font-size: 23px;
@@ -609,7 +625,6 @@ h3 {
   letter-spacing: -0.03em;
   margin: 12px 0;
 }
-.steps p,
 .specimens p,
 #installation p,
 .guides p,
@@ -618,14 +633,6 @@ details p {
   color: var(--muted);
   line-height: 1.7;
 }
-.steps p {
-  margin-bottom: 20px;
-}
-.steps > div > a {
-  margin-top: auto;
-  font-weight: 600;
-}
-.styles-heading,
 .sample-actions {
   display: flex;
   align-items: baseline;
@@ -656,6 +663,16 @@ details p {
 .sample {
   margin: auto;
   padding-block: 16px;
+}
+#site:not([data-font]) .sample {
+  visibility: hidden;
+  overflow: clip;
+}
+#site[data-font="missing"] .sample {
+  display: none;
+}
+#site[data-font="missing"] .variants {
+  margin-bottom: 12px;
 }
 .sample .maa4zoek3 {
   font-size: min(16vw, 76px);
@@ -688,11 +705,6 @@ details p {
 }
 #installation p {
   margin-top: 16px;
-}
-#installation ol,
-#installation ul {
-  margin: 0 0 20px;
-  padding-left: 1.4em;
 }
 #installation [download] {
   font-weight: 600;
@@ -727,9 +739,6 @@ aside [aria-current] {
   color: var(--accent);
   font-weight: 700;
 }
-aside > a {
-  font-weight: 600;
-}
 .guides {
   min-width: 0;
 }
@@ -758,9 +767,91 @@ details a {
   font-weight: 500;
   color: #00624a;
 }
-#installation li + li,
 article li + li {
   margin-top: 8px;
+}
+.guide-figure {
+  margin: 22px 0 26px;
+  text-align: center;
+}
+.guide-figure .sample {
+  user-select: none;
+  -webkit-user-select: none;
+}
+.variants {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 6px;
+}
+.variants button {
+  padding: 6px 14px;
+  min-height: 36px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  font-size: 15px;
+  font-weight: 550;
+}
+.variants button:hover {
+  border-color: var(--ink);
+}
+.variants button[aria-pressed="true"] {
+  background: var(--ink);
+  border-color: var(--ink);
+  color: var(--paper);
+}
+.guide-figure .maa4zoek3-wide {
+  font-size: min(8.3cqw, 54px);
+}
+.example-tiles,
+.example-score {
+  display: grid;
+  place-items: center;
+  padding: 22px 0 18px;
+  gap: 8px;
+}
+.example-tiles .maa4zoek3 {
+  font-size: min(15cqw, 64px);
+}
+.example-score .maa4zoek3 {
+  font-size: min(8.7cqw, 66px);
+  font-feature-settings: "ss02";
+}
+.example-score .seals {
+  font-size: min(13cqw, 58px);
+  font-feature-settings: "ss05";
+}
+.guide-figure figcaption {
+  color: var(--muted);
+  font-size: 15px;
+  text-wrap: balance;
+}
+.example-input {
+  display: flex;
+  align-items: baseline;
+  justify-content: center;
+  gap: 8px;
+  color: var(--ink);
+  margin-bottom: 6px;
+}
+.example-input svg {
+  flex: none;
+  width: 16px;
+  height: 16px;
+  align-self: center;
+}
+.example-input code {
+  user-select: all;
+  -webkit-user-select: all;
+  white-space: pre-wrap;
+  text-align: left;
+  font-size: 1em;
+}
+@media (max-width: 520px) {
+  .variants button {
+    font-size: 14px;
+    padding: 6px 10px;
+  }
 }
 code,
 pre {
@@ -862,9 +953,6 @@ td {
   display: grid;
   grid-template-columns: 30% 1fr;
 }
-#faq h2 {
-  grid-row: span 5;
-}
 details {
   border-bottom: 1px solid var(--line);
 }
@@ -900,6 +988,13 @@ footer.wrap {
 footer strong {
   margin-right: auto;
 }
+:lang(zh-HK):is(h2, h3) {
+  letter-spacing: 0.005em;
+}
+:lang(zh-HK).hero p {
+  line-height: 1.65;
+  max-width: 26em;
+}
 @media (max-width: 940px) {
   .wrap {
     width: 92%;
@@ -910,11 +1005,30 @@ footer strong {
   header nav {
     gap: 16px;
   }
-  header a {
+  header a,
+  #language {
     font-size: 14px;
   }
   .brand {
     font-size: 20px;
+  }
+  .actions {
+    gap: 12px;
+  }
+  #language svg {
+    display: none;
+  }
+  .download {
+    padding: 10px 12px;
+    font-size: 14px;
+  }
+}
+@media (max-width: 840px) {
+  header nav {
+    gap: 12px;
+  }
+  .download {
+    gap: 5px;
   }
 }
 @media (max-width: 760px) {
@@ -928,11 +1042,6 @@ footer strong {
     order: 3;
     width: 100%;
     justify-content: space-between;
-  }
-  .download {
-    font-size: 14px;
-    padding: 10px 12px;
-    gap: 6px;
   }
   .brand span {
     font-size: 32px;
@@ -1043,15 +1152,15 @@ footer strong {
   .suits {
     gap: 4px;
   }
-  :lang(en) .suits span {
-    flex-basis: 100%;
-    text-align: center;
-    padding: 0;
-    border: none;
+  .picker {
+    --tile-size: min(9.5vw, 54px);
+  }
+  #key-panel {
+    font-size: 12px;
   }
   .suits button {
     font-size: min(3.7vw, 13px);
-    padding: 4px;
+    padding: 6px 4px;
   }
   .keys {
     flex-wrap: nowrap;
@@ -1060,12 +1169,7 @@ footer strong {
   .keys button {
     width: min(11.11%, 58px);
     padding: 4px 0;
-    font-size: 12px;
   }
-  .keys span {
-    font-size: min(9.5vw, 54px);
-  }
-  #start,
   #styles,
   #installation,
   #reference,
@@ -1073,17 +1177,13 @@ footer strong {
     margin-top: 60px;
     display: block;
   }
-  .steps,
   .specimens {
     display: flex;
     flex-direction: column;
     gap: 28px;
   }
-  .styles-heading h2 {
+  #styles-title {
     font-size: clamp(23px, 6.5vw, 32px);
-  }
-  .styles-heading a {
-    font-size: 14px;
   }
   #installation,
   #reference,
@@ -1107,83 +1207,15 @@ footer strong {
     font-size: 15px;
   }
 }
-@media (max-width: 410px) {
-  .modes svg {
-    display: none;
-  }
-}
-@media (max-width: 380px) {
-  .bar button {
-    font-size: 13px;
-    padding: 0 6px;
-  }
-  .modes {
-    gap: 0;
-  }
-  .brand {
-    font-size: 18px;
-    gap: 7px;
-  }
-  .download {
-    padding: 9px;
-    font-size: 13px;
-  }
-  .source label {
-    display: none;
-  }
-}
-
-.actions {
-  display: flex;
-  align-items: center;
-  gap: 22px;
-}
-#language {
-  font-weight: 550;
-  font-size: 15px;
-  gap: 6px;
-  min-height: 42px;
-}
-#language:hover {
-  color: var(--accent);
-}
-#language svg {
-  width: 18px;
-}
-:lang(zh-HK):is(h2, h3) {
-  letter-spacing: 0.005em;
-}
-:lang(zh-HK).hero p {
-  line-height: 1.65;
-  max-width: 26em;
-}
-:lang(zh-HK) .steps p {
-  line-height: 1.85;
-}
-@media (max-width: 940px) {
-  .actions {
-    gap: 12px;
-  }
-  #language svg {
-    display: none;
-  }
-  #language {
-    font-size: 14px;
-  }
-  .download {
-    padding: 10px 12px;
-    font-size: 14px;
-  }
-}
-@media (max-width: 840px) {
-  header nav {
-    gap: 12px;
-  }
-  .download {
-    gap: 5px;
-  }
-}
 @media (max-width: 450px) {
+  .suits:lang(en) {
+    gap: 0;
+    justify-content: space-between;
+  }
+  .suits:lang(en) button {
+    font-size: min(3.2vw, 13px);
+    padding-inline: 1px;
+  }
   .actions {
     gap: 10px;
   }
@@ -1209,6 +1241,23 @@ footer strong {
     gap: 2px;
   }
 }
+@media (max-width: 410px) {
+  .modes svg {
+    display: none;
+  }
+}
+@media (max-width: 380px) {
+  .bar button {
+    font-size: 13px;
+    padding: 0 6px;
+  }
+  .modes {
+    gap: 0;
+  }
+  .source label {
+    display: none;
+  }
+}
 @media (max-width: 375px) {
   header nav {
     gap: 6px;
@@ -1231,14 +1280,4 @@ footer strong {
   .actions {
     gap: 7px;
   }
-}
-
-.probe {
-  font: 40px/1 maa4zoek3;
-  font-feature-settings: "ss05";
-  white-space: nowrap;
-  position: absolute;
-  visibility: hidden;
-  overflow: hidden;
-  max-width: 100%;
 }

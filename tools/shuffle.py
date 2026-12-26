@@ -17,10 +17,8 @@ def pack():
     for n, seed in enumerate(seeds, 1):
         lines.append(r"\pard\sb200\sa60\f0\fs24\cf1\b " + f"{n:02} / {COUNT}" + r"\b0")
         if n == 1:
-            lines.append(
-                r"    Click to the right of a tile. Type \u38283\u26545  to deal, then \u25720  to draw."
-            )
-        lines.append(r"\par\pard\f1\fs64\cf0 " + f"#{seed:06}#")
+            lines.append("    Type d after a hand to draw.")
+        lines.append(r"\par\pard\f1\fs64\cf0 " + f"play[{seed}]")
         if n != COUNT:
             lines.append(r"\par")
     return "\n".join(lines) + "}\n"

@@ -10,19 +10,19 @@ minimum = 0
 history = ()
 
 
-def deal(number: Literal["088423", "009091", "144"], faan: Literal[0, 1, 2, 3]) -> None:
+def deal(text: Literal["176667", "1006385", "046576"], faan: Literal[0, 1, 2, 3]) -> None:
     global seed, minimum
     if not seed:
-        seed, minimum = number, faan
+        seed, minimum = text, faan
 
 
 def _window():
     # Hand-audited discards, independent of the font's generated move tables.
     # Each row is one opponent discard and all the calls on it. A pass
     # declines the entire row, even when both a pung and a kong are legal.
-    if seed == "009091":
+    if seed == "1006385":
         return "x4m", [(1, ("sp",)), (2, ("wp",)), (3, ("c7m8m9m",))]
-    if seed == "144":
+    if seed == "046576":
         return "x3m", [(3, ("np", "nk"))]
     # West's 三萬 completes a closed all-runs hand for 2番.
     west = [(2, ("wwin",))] if minimum <= 2 else []
@@ -78,7 +78,7 @@ def type_key(
 def _record(keys):
     rules = f"min{minimum} " if minimum else ""
     discard, _ = _window()
-    return f"{rules}play{seed} d {discard}" + "".join(" " + k for k in keys)
+    return f"{rules}play[{seed}] d {discard}" + "".join(" " + k for k in keys)
 
 
 def _expected(moves):

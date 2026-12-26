@@ -1,40 +1,48 @@
 import { m } from "../../.cache/paraglide/messages";
-import type { Locale } from "../../.cache/paraglide/runtime";
+import type { JSX } from "preact";
+import { useLanguage } from "./language.ts";
+import { Icon } from "./Icon.tsx";
+import { displayText, fontClass, type Example } from "./specimen.ts";
 import { useLayoutEffect, useState } from "preact/hooks";
-import { handMove, isGame, shuffle, withoutSort } from "./rack.ts";
+import {
+  handMove,
+  isGame,
+  newDeal,
+  requestScore,
+  shuffle,
+  sortHand,
+  withoutSort,
+  unsupportedSeed,
+  append,
+  move,
+  code,
+} from "./rack.ts";
 import { Keyboard } from "./Keyboard.tsx";
-import { Walkthrough } from "./Walkthrough.tsx";
 import { field, useEditor } from "./useEditor.ts";
 
+const probeHand = "1m2m3m3p4p5p 1s2s3s5s5s5s6p6p";
 const start = "一萬二萬三萬三筒四筒五筒一索二索三索中中中發";
 const english = "10k 2m 3m 3p 4p 5p 1s 2s 3s R R R green";
-const paths = {
-  tiles: "M4 5h6v14H4zM12 5l6-1 3 14-6 1z",
-  score: "M8 15l-1 7 5-3 5 3-1-7M19 9a7 7 0 1 1-14 0 7 7 0 0 1 14 0Z",
-  swap: "M3 8h17l-4-4M21 16H4l4 4",
-  game: "M9 5h6q5-1 6 6l1 6q-1 5-6-1H8q-5 6-6 1l1-6q1-7 6-6M6 10.5h5M8.5 8v5M15 11h.2M18 9h.2",
-  sort: "M4 5h8M4 10h6M4 15h4M17 4v16m-4-4 4 4 4-4",
-  shuffle: "M3 6h2c6 0 7 12 13 12h3m-4-4 4 4-4 4M3 18h2q3 0 5-4m4-5q2-3 4-3h3m-4-4 4 4-4 4",
-  reset: "M4 10a8 8 0 1 1 1 7M4 4v6h6",
-  close: "M6 6l12 12M6 18 18 6",
-  input: "M4 6l6 6-6 6m8 0h8",
-  keyboard: "M2 5h20v14H2zM6 9h.5m3 0h.5m3 0h.5m3 0h.5M6 12h.5m3 0h.5m3 0h.5m3 0h.5M8 15h8",
-};
 
-function Icon({ name }: { name: keyof typeof paths }) {
+function Tool({
+  icon,
+  label,
+  ...props
+}: {
+  icon: "sort" | "shuffle" | "reset" | "keyboard" | "close";
+  label: string;
+} & JSX.IntrinsicElements["button"]) {
   return (
-    <svg viewBox="0 0 24 24" aria-hidden="true">
-      <path d={paths[name]} />
-    </svg>
+    <button {...props} aria-label={label} title={label}>
+      <Icon name={icon} />
+      {icon !== "close" && icon !== "keyboard" && <span>{label}</span>}
+    </button>
   );
 }
 
-export type Example = { record: string; style: "Regular" | "Wide" | "Board" };
-
-export function Playground({ language, example }: { language: Locale; example: Example | null }) {
-  const options = { locale: language };
-  const hk = language === "zh-HK";
-  const demo = m.home_record({}, options);
+export function Playground({ example }: { example: Example | null }) {
+  const options = useLanguage();
+  const deal = () => newDeal(options.locale === "en");
   const [square, setSquare] = useState(true);
   const [keyboard, setKeyboard] = useState(true);
   const [free, setFree] = useState(false);
@@ -42,6 +50,7 @@ export function Playground({ language, example }: { language: Locale; example: E
     raw,
     setRaw,
     board,
+    opening,
     saved,
     latin,
     entry,
@@ -54,9 +63,11 @@ export function Playground({ language, example }: { language: Locale; example: E
     editRack,
     syncSelection,
   } = useEditor(start, free);
-  const { awards, diagnosis, declared, probe, pieces, missingBoard, scored, warning } = metrics;
+  const { awards, diagnosis, declared, probe, joined, pieces, missingBoard, scored, warning } =
+    metrics;
   const sample = latin ? english : start;
-  const completed = sample + (latin ? " green" : "發");
+  const lastTile = latin ? code("發", false) : "發";
+  const completed = append(sample, latin, lastTile);
   const moves = handMove.test(raw);
   useLayoutEffect(() => {
     if (board) setFree(false);
@@ -75,8 +86,9 @@ export function Playground({ language, example }: { language: Locale; example: E
     document.getElementById("playground")?.scrollIntoView();
   }, [example]);
 
-  const layout = square ? "board square" : "board";
+  const layout = "board " + fontClass(square ? "Board" : "Wide");
   const record = withoutSort(raw, board);
+  const unknown = !board && unsupportedSeed(raw);
   return (
     <>
       <div class="bar">
@@ -90,8 +102,7 @@ export function Playground({ language, example }: { language: Locale; example: E
             onClick={() => {
               setFree(false);
               if (board || !raw.trim() || raw === sample) replace(completed);
-              else if (!scored && !warning && !/(計番|\bscore)$/i.test(raw.trim()))
-                replace(raw.trimEnd() + (latin ? " score" : "計番"), true);
+              else if (!scored && !warning) replace(requestScore(raw, latin), true);
             }}
           >
             <Icon name="score" />
@@ -100,7 +111,7 @@ export function Playground({ language, example }: { language: Locale; example: E
           <button
             id="game"
             aria-pressed={board}
-            onClick={() => (board ? setSquare(!square) : replace(saved || demo, true))}
+            onClick={() => (board ? setSquare(!square) : replace(saved || deal(), true))}
           >
             <Icon name={board ? "swap" : "game"} />
             {board
@@ -113,51 +124,36 @@ export function Playground({ language, example }: { language: Locale; example: E
           </button>
         </div>
         <div class="tools">
-          <button
+          <Tool
+            icon="sort"
             id="sort"
-            aria-label={m.sort({}, options)}
-            title={m.sort({}, options)}
+            label={m.sort({}, options)}
             aria-pressed={record !== raw}
             disabled={!raw.trim()}
-            onClick={() =>
-              replace(record !== raw ? record : raw.trimEnd() + (latin ? " sort" : "排牌"), true)
-            }
-          >
-            <Icon name="sort" />
-            <span>{m.sort({}, options)}</span>
-          </button>
-          <button
-            aria-label={m.shuffle({}, options)}
-            onClick={() =>
-              replace(
-                board
-                  ? (hk ? "開枱" : "play") +
-                      String(Math.floor(Math.random() * 1000000)).padStart(6, "0")
-                  : shuffle(),
-                false,
-                board,
-              )
-            }
-          >
-            <Icon name="shuffle" />
-            <span>{m.shuffle({}, options)}</span>
-          </button>
-          <button
-            aria-label={m.reset({}, options)}
+            onClick={() => replace(record !== raw ? record : sortHand(raw, latin), true)}
+          />
+          <Tool
+            icon="shuffle"
+            label={m.shuffle({}, options)}
+            onClick={() => replace(board ? deal() : shuffle(), false, board)}
+          />
+          <Tool
+            icon="reset"
+            label={m.reset({}, options)}
             onClick={() => {
               setFree(false);
-              replace(board ? demo : start, false, board);
+              replace(opening || start, false, board);
               setSquare(true);
             }}
-          >
-            <Icon name="reset" />
-            <span>{m.reset({}, options)}</span>
-          </button>
+          />
         </div>
       </div>
       <div class="table">
         <span ref={probe} class="probe" aria-hidden="true">
-          1m 2m
+          {probeHand}
+        </span>
+        <span ref={joined} class="probe" aria-hidden="true">
+          {displayText(probeHand, true)}
         </span>
         <div ref={declared} id="declared" class="result">
           {supported && moves ? shaped : ""}
@@ -211,78 +207,70 @@ export function Playground({ language, example }: { language: Locale; example: E
           placeholder={m.placeholder({}, options)}
           onInput={(event) => setRaw(event.currentTarget.value)}
         />
-        <button
+        <Tool
+          icon="keyboard"
+          label={m.keyboard({}, options)}
           aria-controls="helper"
-          aria-label={m.keyboard({}, options)}
-          title={m.keyboard({}, options)}
           aria-expanded={keyboard}
           onClick={() => setKeyboard(!keyboard)}
-        >
-          <Icon name="keyboard" />
-        </button>
-        <button
+        />
+        <Tool
+          icon="close"
           id="clear"
-          aria-label={m.clear({}, options)}
-          title={m.clear({}, options)}
+          label={m.clear({}, options)}
           onClick={() => {
             replace("", false, true);
             hand.current!.focus({ preventScroll: true });
           }}
-        >
-          <Icon name="close" />
-        </button>
+        />
       </div>
-      {keyboard && (
-        <Keyboard insert={insert} options={options} board={board} latin={latin} raw={raw} />
+      {keyboard && <Keyboard insert={insert} opening={opening} latin={latin} raw={raw} />}
+      {!board && (
+        <div class="hint">
+          {unknown ? (
+            <a href="#seed-characters">{m.unsupportedSeed({ character: unknown }, options)} ↓</a>
+          ) : free ? (
+            m.freeMode({}, options)
+          ) : warning ? (
+            <a href="#hand-warnings">{m.warnings({}, options)} ↓</a>
+          ) : raw === sample ? (
+            <>
+              {m.prompt({}, options)}{" "}
+              <button id="example" onClick={() => replace(completed)}>
+                {m.finish({ tile: lastTile }, options)}
+              </button>
+              <i />
+              <button onClick={() => replace(latin ? start : english)}>
+                {latin ? m.cantonese({}, options) : m.english({}, options)}
+              </button>
+            </>
+          ) : raw === completed || scored ? (
+            <>
+              <a href="#scoring">{m.scoring({}, options)} ↓</a>{" "}
+              {raw === completed && (
+                <button
+                  onClick={() => replace(append(sample, latin, move(latin, false, "摸", ["發"])))}
+                >
+                  {m.selfDraw({}, options)}
+                </button>
+              )}
+            </>
+          ) : (
+            <>
+              {m.examples({}, options)}{" "}
+              <a href="#tiles-and-hand-records">{m.inputs({}, options)} ↓</a>
+            </>
+          )}
+          {raw && (free || raw !== sample) && (
+            <>
+              <i />
+              <button id="free" aria-pressed={free} onClick={() => setFree(!free)}>
+                {free ? m.checkTiles({}, options) : m.freeTiles({}, options)}
+              </button>
+            </>
+          )}
+        </div>
       )}
-      <div class="hint">
-        {board ? (
-          <Walkthrough
-            record={record}
-            options={options}
-            latin={latin}
-            insert={insert}
-            keyboard={keyboard}
-          />
-        ) : free ? (
-          m.freeMode({}, options)
-        ) : warning ? (
-          <a href="#tiles-and-hand-records">{m.warnings({}, options)} ↓</a>
-        ) : raw === sample ? (
-          <>
-            {m.prompt({}, options)}{" "}
-            <button id="example" onClick={() => replace(completed)}>
-              {m.finish({ tile: latin ? "green" : "發" }, options)}
-            </button>
-            <i />
-            <button onClick={() => replace(latin ? start : english)}>
-              {latin ? m.cantonese({}, options) : m.english({}, options)}
-            </button>
-          </>
-        ) : raw === completed ? (
-          <>
-            <a href="#scoring">{m.scoring({}, options)} ↓</a>{" "}
-            <button onClick={() => replace(sample + (latin ? " draw green" : "摸發"))}>
-              {m.selfDraw({}, options)}
-            </button>
-          </>
-        ) : scored ? (
-          <a href="#scoring">{m.scoring({}, options)} ↓</a>
-        ) : (
-          <>
-            {m.examples({}, options)}{" "}
-            <a href="#tiles-and-hand-records">{m.inputs({}, options)} ↓</a>
-          </>
-        )}
-        {!board && raw && (free || raw !== sample) && (
-          <>
-            <i />
-            <button id="free" aria-pressed={free} onClick={() => setFree(!free)}>
-              {free ? m.checkTiles({}, options) : m.freeTiles({}, options)}
-            </button>
-          </>
-        )}
-      </div>
     </>
   );
 }

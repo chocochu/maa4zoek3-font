@@ -1,13 +1,11 @@
 """Square board layout. All coordinates are relative to the player's baseline."""
 
-from math import cos, radians, sin
-
 from fontTools.ttLib.tables.C_O_L_R_ import LayerRecord
 
 from .hand import MAX_DISCARDS, PATTERNS, SEALS, TOTALS
 from .rules import WINDS
 from .table import join, rot, series
-from .tiles import BASE, GOLD, GREEN, IVORY, JADE, LIGHT, RED, SHADE
+from .tiles import BASE, GOLD, IVORY, JADE, LIGHT, RED
 
 CX, CY = 5760, 5470
 MARGIN = 552
@@ -63,34 +61,6 @@ def layout(a, put, group, prefixes, plans):
         square(BASE, 104, -1336, 11312, 12282, 252),
         square(JADE, 167, -212, 11186, 11132, 190),
     ]
-    # A single face-down tile occupies the same line as a played hand.
-    # Its right edge is the insertion point in TextEdit.
-    cover = [
-        *cloth,
-        *label("麻雀體", CX, 9300, 875, GOLD),
-        *label("輸入", 4620, -784, 510, IVORY),
-        *label("開枱", 6310, -784, 674, GOLD),
-    ]
-    for x in (1680, 7810):
-        cover.append(square(GOLD, x, 9270, 2030, 30, 15))
-    shadow = square(BASE, -2010, -2780, 4020, 5540, 409)
-    tile = [
-        shadow,
-        square(SHADE, -1990, -2640, 3980, 5440, 395),
-        square(IVORY, -1990, -2450, 3980, 5380, 390),
-        square(GREEN, -1930, -2230, 3860, 5100, 352),
-        square(JADE, -1870, -2080, 3740, 4980, 306),
-        square(BASE, -1580, -1800, 3160, 4420, 135),
-        square(GREEN, -1530, -1730, 3060, 4300, 102),
-        square(JADE, -1460, -1670, 2920, 4160, 78),
-    ]
-    angle = radians(-9)
-    for layers, x, y in (([shadow], CX + 255, 3960), (tile, CX, 4350)):
-        transform = (cos(angle), sin(angle), -sin(angle), cos(angle), x, y)
-        for layer in layers:
-            cover.append(LayerRecord(a.part(layer.name, transform), layer.colorID))
-    art("sealed", cover)
-    a.f["hmtx"].metrics["sealed"] = (11520, 0)
     parts = [
         *cloth,
         square(BASE, 4430, CY - 1230, 2660, 2460, 240),

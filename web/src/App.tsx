@@ -3,12 +3,13 @@ import { useLayoutEffect, useRef, useState } from "preact/hooks";
 import { m } from "../../.cache/paraglide/messages";
 import type { Locale } from "../../.cache/paraglide/runtime";
 import { Guides } from "./Guides.tsx";
-import { Playground, type Example } from "./Playground.tsx";
+import { Playground } from "./Playground.tsx";
+import { Language, useLanguage } from "./language.ts";
+import { displayText, fontClass, demos, type Example } from "./specimen.ts";
+import { Icon } from "./Icon.tsx";
 import demo from "./assets/demo.mp4";
 import tiles from "./assets/tiles.svg";
 
-type HomeKey = Extract<keyof typeof m, `home_${string}`>;
-type Copy = { t: (key: HomeKey) => string };
 type Play = { onPlay: (example: Example) => void };
 
 // Only checked-in translations with inline links or code use rich text.
@@ -16,47 +17,41 @@ function Paragraph({ id, children }: { id?: string; children: string }) {
   return <p id={id} dangerouslySetInnerHTML={{ __html: children }} />;
 }
 
-function Header({ t, onSwitch }: Copy & { onSwitch: () => void }) {
+function Header({ onSwitch }: { onSwitch: () => void }) {
+  const options = useLanguage();
   return (
     <header class="wrap">
       <a class="brand" href="#top">
         <span aria-hidden="true">一索</span>maa4zoek3
       </a>
-      <nav aria-label={t("home_main")}>
-        <a href="#playground">{t("home_playground")}</a>
-        <a href="#start">{t("home_start")}</a>
-        <a href="#installation">{t("home_install")}</a>
-        <a href="#reference">{t("home_reference")}</a>
-        <a href="#faq">{t("home_faq")}</a>
+      <nav aria-label={m.home_main({}, options)}>
+        <a href="#playground">{m.home_playground({}, options)}</a>
+        <a href="#installation">{m.home_install({}, options)}</a>
+        <a href="#reference">{m.home_reference({}, options)}</a>
+        <a href="#faq">{m.home_faq({}, options)}</a>
       </nav>
       <div class="actions">
-        <button id="language" lang={t("home_other")} type="button" onClick={onSwitch}>
-          <svg viewBox="0 0 24 24" aria-hidden="true">
-            <circle cx="12" cy="12" r="10" />
-            <ellipse cx="12" cy="12" rx="4.5" ry="10" />
-            <path d="M2 12h20" />
-          </svg>
-          {t("home_language")}
+        <button id="language" lang={m.home_other({}, options)} type="button" onClick={onSwitch}>
+          <Icon name="language" />
+          {m.home_language({}, options)}
         </button>
-        <div class="downloads" role="group" aria-label={t("home_download")}>
+        <div class="downloads" role="group" aria-label={m.home_download({}, options)}>
           <a
             class="download"
             href="fonts/maa4zoek3.ttf"
             download
-            title={t("home_ttf")}
-            aria-label={t("home_ttf")}
+            title={m.home_ttf({}, options)}
+            aria-label={m.home_ttf({}, options)}
           >
-            <svg viewBox="0 0 24 24" aria-hidden="true">
-              <path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4" />
-            </svg>
+            <Icon name="download" />
             TTF
           </a>
           <a
             class="download"
             href="fonts/maa4zoek3.woff2"
             download
-            title={t("home_woff")}
-            aria-label={t("home_woff")}
+            title={m.home_woff({}, options)}
+            aria-label={m.home_woff({}, options)}
           >
             WOFF2
           </a>
@@ -85,7 +80,9 @@ function PlayLink({
   );
 }
 
-function Hero({ t, onPlay }: Copy & Play) {
+function Hero({ onPlay }: Play) {
+  const options = useLanguage();
+  const demoHand = demos[options.locale];
   const dialog = useRef<HTMLDialogElement>(null);
   const video = useRef<HTMLVideoElement>(null);
   return (
@@ -98,8 +95,8 @@ function Hero({ t, onPlay }: Copy & Play) {
               香<br />港
             </span>
           </h1>
-          <h2>{t("home_title")}</h2>
-          <Paragraph>{t("home_intro")}</Paragraph>
+          <h2>{m.home_title({}, options)}</h2>
+          <Paragraph>{m.home_intro({}, options)}</Paragraph>
           <a
             id="watch"
             href={demo}
@@ -115,14 +112,11 @@ function Hero({ t, onPlay }: Copy & Play) {
               void player.play().catch(() => {});
             }}
           >
-            <svg viewBox="0 0 24 24" aria-hidden="true">
-              <circle cx="12" cy="12" r="11" fill="currentColor" stroke="none" />
-              <path d="M10 7.5v9l7-4.5z" fill="var(--paper)" stroke="none" />
-            </svg>
-            {t("home_watch")}
+            <Icon name="watch" />
+            {m.home_watch({}, options)}
           </a>
         </div>
-        <img width="640" height="400" src={tiles} alt={t("home_art")} />
+        <img width="640" height="400" src={tiles} alt={m.home_art({}, options)} />
       </section>
       <dialog
         ref={dialog}
@@ -131,11 +125,9 @@ function Hero({ t, onPlay }: Copy & Play) {
         onClose={() => video.current?.pause()}
       >
         <form method="dialog">
-          <strong id="demo-title">{t("home_demoTitle")}</strong>
-          <button aria-label={t("home_close")}>
-            <svg viewBox="0 0 24 24" aria-hidden="true">
-              <path d="m6 6 12 12M6 18 18 6" />
-            </svg>
+          <strong id="demo-title">{m.home_demoTitle({}, options)}</strong>
+          <button aria-label={m.home_close({}, options)}>
+            <Icon name="close" />
           </button>
         </form>
         <video
@@ -147,87 +139,45 @@ function Hero({ t, onPlay }: Copy & Play) {
           muted
           aria-describedby="moves"
         />
-        <Paragraph id="moves">{t("home_moves")}</Paragraph>
+        <Paragraph id="moves">{m.home_moves({ record: demoHand.continued }, options)}</Paragraph>
         <PlayLink
-          record={t("home_record") + t("home_pung") + t("home_discard")}
+          record={demoHand.continued}
           style="Wide"
           onPlay={(example) => {
             dialog.current!.close();
             onPlay(example);
           }}
         >
-          {t("home_continue")} →
+          {m.home_continue({}, options)} →
         </PlayLink>
       </dialog>
     </>
   );
 }
 
-function Walkthrough({ t, onPlay }: Copy & Play) {
-  const record = t("home_record");
-  return (
-    <section id="start">
-      <h2>{t("home_first")}</h2>
-      <p>
-        {t("home_gameNote")} <a href="#game-limits">{t("home_limits")} ↓</a>
-      </p>
-      <div class="steps">
-        <div>
-          <b>01</b>
-          <h3>{t("home_styles")}</h3>
-          <Paragraph>{t("home_choose")}</Paragraph>
-          <a href="#styles">{t("home_compare")} ↓</a>
-        </div>
-        <div>
-          <b>02</b>
-          <h3>{t("home_deal")}</h3>
-          <Paragraph>{t("home_draw")}</Paragraph>
-          <PlayLink onPlay={onPlay} record={record} style="Board">
-            {t("home_try")} ↑
-          </PlayLink>
-        </div>
-        <div>
-          <b>03</b>
-          <h3>{t("home_claim")}</h3>
-          <Paragraph>{t("home_take")}</Paragraph>
-          <PlayLink
-            onPlay={onPlay}
-            record={record + t("home_pung") + t("home_discard")}
-            style="Board"
-          >
-            {t("home_see")} ↑
-          </PlayLink>
-        </div>
-      </div>
-    </section>
-  );
-}
-
-function Styles({ t, onPlay }: Copy & Play) {
-  const deal = t("home_record") + t("home_order");
+function Styles({ onPlay }: Play) {
+  const options = useLanguage();
+  const demoHand = demos[options.locale];
   const samples = [
-    ["Regular", t("home_sortedHand"), t("home_regularNote"), t("home_trySort")],
-    ["Wide", deal, t("home_wideNote"), t("home_tryWide")],
-    ["Board", deal, t("home_boardNote"), t("home_tryBoard")],
+    [
+      "Regular",
+      m.home_sortedHand({}, options),
+      m.home_regularNote({}, options),
+      m.home_trySort({}, options),
+    ],
+    ["Wide", demoHand.sorted, m.home_wideNote({}, options), m.home_tryWide({}, options)],
+    ["Board", demoHand.sorted, m.home_boardNote({}, options), m.home_tryBoard({}, options)],
   ] as const;
   return (
     <section id="styles" aria-labelledby="styles-title">
-      <div class="styles-heading">
-        <h2 id="styles-title">{t("home_stylesTitle")}</h2>
-        <a href="examples/Styles.rtf" download>
-          Styles.rtf ↓
-        </a>
-      </div>
+      <h2 id="styles-title">{m.home_stylesTitle({}, options)}</h2>
       <div class="specimens">
         {samples.map(([style, record, note, action]) => (
           <section key={style}>
             <h3>{style}</h3>
             <Paragraph>{note}</Paragraph>
             <div class="sample" aria-hidden="true">
-              {/* Keep spaced commands together in one WebKit shaping run. */}
-              <div class={style === "Regular" ? "maa4zoek3" : `maa4zoek3-${style.toLowerCase()}`}>
-                {record.replaceAll(" ", "\u202f")}
-              </div>
+              <div class={fontClass(style)}>{displayText(record, true)}</div>
             </div>
             <div class="sample-actions">
               <code>{record}</code>
@@ -242,26 +192,30 @@ function Styles({ t, onPlay }: Copy & Play) {
   );
 }
 
-function FAQ({ t }: Copy) {
-  const topics = ["editor", "clip", "save", "rules", "art"] as const;
+function FAQ() {
+  const options = useLanguage();
+  const topics = ["editor", "seed", "clip", "save", "rules", "art"] as const;
   return (
     <section id="faq">
-      <h2>{t("home_faq")}</h2>
-      {topics.map((topic) => (
-        <details key={topic}>
-          <summary>{t(`home_${topic}Q`)}</summary>
-          <Paragraph>{t(`home_${topic}A`)}</Paragraph>
-        </details>
-      ))}
+      <h2>{m.home_faq({}, options)}</h2>
+      <div>
+        {topics.map((topic) => (
+          <details key={topic} id={topic === "seed" ? "seed-characters" : undefined}>
+            <summary>{m[`home_${topic}Q`]({}, options)}</summary>
+            <Paragraph>{m[`home_${topic}A`]({}, options)}</Paragraph>
+          </details>
+        ))}
+      </div>
     </section>
   );
 }
 
-function Footer({ t }: Copy) {
+function Footer() {
+  const options = useLanguage();
   return (
     <footer class="wrap">
       <strong>麻雀體 · maa4zoek3</strong>
-      <a href="#top">{t("home_top")} ↑</a>
+      <a href="#top">{m.home_top({}, options)} ↑</a>
     </footer>
   );
 }
@@ -269,26 +223,25 @@ function Footer({ t }: Copy) {
 export function App() {
   const [locale, setLocale] = useState<Locale>("zh-HK");
   const [example, setExample] = useState<Example | null>(null);
-  const t = (key: HomeKey) => m[key]({}, { locale });
-  const title = t("home_title");
+  const options = { locale };
+  const title = m.home_title({}, options);
   useLayoutEffect(() => {
     document.documentElement.lang = locale;
     document.title = "麻雀體 · maa4zoek3 — " + title;
   }, [locale, title]);
   return (
-    <>
-      <Header t={t} onSwitch={() => setLocale(locale === "en" ? "zh-HK" : "en")} />
+    <Language.Provider value={locale}>
+      <Header onSwitch={() => setLocale(locale === "en" ? "zh-HK" : "en")} />
       <main class="wrap">
-        <Hero t={t} onPlay={setExample} />
-        <section id="playground" aria-label={t("home_playground")}>
-          <Playground language={locale} example={example} />
+        <Hero onPlay={setExample} />
+        <section id="playground" aria-label={m.home_playground({}, options)}>
+          <Playground example={example} />
         </section>
-        <Walkthrough t={t} onPlay={setExample} />
-        <Styles t={t} onPlay={setExample} />
-        <Guides locale={locale} />
-        <FAQ t={t} />
+        <Styles onPlay={setExample} />
+        <Guides />
+        <FAQ />
       </main>
-      <Footer t={t} />
-    </>
+      <Footer />
+    </Language.Provider>
   );
 }

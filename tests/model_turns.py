@@ -34,7 +34,7 @@ class _Table:
         self.offers = {}
         self.rival = None
         self.blocked = set()
-        self.line = "開枱" + seed
+        self.line = f"開枱[{seed}]"
 
     def _draw(self, replacement=False):
         self.east.append(self.wall.pop(-1 if replacement else 0))
@@ -257,26 +257,26 @@ class _Table:
                     return False
                 tile = slots[index]
             elif key == "target":
-                # Exercise specific offers and the fourth 八萬 on 003256.
+                # Exercise specific offers and the fourth 八萬 on the added-kong seed.
                 first = {
-                    "012": 6,
-                    "041": 26,
-                    "000062": 4,
-                    "000261": 29,
-                    "001484": 3,
-                    "000482": 30,
-                    "698983": 1,
-                    "008003": 5,
-                    "033": 0,
-                    "009091": 3,
-                    "144": 2,
-                    "003256": 0,
-                    "088423": 31,
+                    "47": 6,
+                    "48254": 26,
+                    "062898": 4,
+                    "0038988": 29,
+                    "0015083": 3,
+                    "0093660": 30,
+                    "1017510": 1,
+                    "503464": 5,
+                    "205854": 0,
+                    "1006385": 3,
+                    "046576": 2,
+                    "1074423": 0,
+                    "176667": 31,
                 }
                 tile = (
                     first.get(seed, choices[0])
                     if not self.discards
-                    else (4 if seed == "003256" else choices[0])
+                    else (4 if seed == "1074423" else choices[0])
                 )
                 if tile not in choices or tile == choices[-1]:
                     return False
@@ -295,40 +295,40 @@ class _Table:
 
 
 def deal(
-    number: Literal[
-        "033",
-        "012",
-        "041",
-        "000062",
-        "000261",
-        "001484",
-        "000482",
-        "698983",
-        "008003",
-        "009091",
-        "144",
-        "198",
-        "003256",
-        "088423",
-        "123",
-        "008638",
-        "005162",
-        "002017",
-        "018109",
-        "005514",
-        "007348",
-        "010340",
-        "000650",
-        "010410",
-        "001076",
-        "011151",
-        "001106",
-        "011330",
+    text: Literal[
+        "205854",
+        "47",
+        "48254",
+        "062898",
+        "0038988",
+        "0015083",
+        "0093660",
+        "1017510",
+        "503464",
+        "1006385",
+        "046576",
+        "669639",
+        "1074423",
+        "176667",
+        "0",
+        "904069",
+        "492331",
+        "099392",
+        "272763",
+        "29363",
+        "0128057",
+        "377909",
+        "2100494",
+        "0063394",
+        "093276",
+        "182814",
+        "084121",
+        "564097",
     ],
 ) -> None:
     global seed
     if not seed:
-        seed = number
+        seed = text
 
 
 def _table():
@@ -343,7 +343,7 @@ def _table():
 def _branch():
     # After a chain, East can be drawing, or discarding after a meld.
     return (
-        seed in ("698983", "000482", "008003", "000062", "000261", "001484")
+        seed in ("1017510", "0093660", "503464", "062898", "0038988", "0015083")
         and len(history) == 3
         and history[:2] == ("draw", "target")
         and history[2] in ("draw", "pung", "chow0", "chow1", "chow2")
@@ -379,25 +379,25 @@ def step(
         return
     table = _table()
     if seed not in (
-        "012",
-        "041",
-        "000062",
-        "000261",
-        "001484",
-        "000482",
-        "698983",
-        "008003",
-        "033",
-        "009091",
-        "144",
-        "198",
-        "003256",
-        "088423",
+        "47",
+        "48254",
+        "062898",
+        "0038988",
+        "0015083",
+        "0093660",
+        "1017510",
+        "503464",
+        "205854",
+        "1006385",
+        "046576",
+        "669639",
+        "1074423",
+        "176667",
     ):
         # Discard the newest draw through a win or exhaustion. Branch at
         # South's offer just before a self-draw or another bot's discard win.
         if key not in ("draw", "last") and not (
-            seed in ("010340", "011151")
+            seed in ("377909", "182814")
             and len(table.wall) == 18
             and key in ("pung", "pass")
         ):

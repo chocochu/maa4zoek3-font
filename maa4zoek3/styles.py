@@ -10,7 +10,7 @@ from fontTools.varLib.varStore import OnlineVarStoreBuilder
 
 from . import FAMILY
 from .table import Artwork, LayerRecord
-from .tiles import BASE, GOLD, GREEN, IVORY, JADE
+from .tiles import BASE, GOLD, GREEN, JADE
 
 REGULAR = (910, -190)
 WIDE = (3650, -1500)
@@ -161,15 +161,6 @@ def wide(f):
             *text(seat + "家", x, 3264, 250, GOLD),
         ]
     a.paint("frame", cloth)
-    a.paint(
-        "sealed",
-        edge
-        + a.move("sealed", 0.48, 2995, -456)[-9:]
-        + text("麻雀體", 2775, 1470, 545, GOLD)
-        + text("開枱", 8700, 1470, 624, IVORY)
-        + text("play", 5760, -789, 472, IVORY),
-    )
-    f["hmtx"].metrics["sealed.wide"] = (11520, 0)
     for name in list(a.layers):
         if name.startswith(("river", "hand")):
             tile = int(name.split("_")[1])

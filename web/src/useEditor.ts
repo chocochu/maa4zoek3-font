@@ -1,5 +1,6 @@
 import { useLayoutEffect, useRef, useState } from "preact/hooks";
-import { hanNames, rackText } from "./rack.ts";
+import { hanNames, latinInput, rackText } from "./rack.ts";
+import { displayText, joinedSpace } from "./specimen.ts";
 import { useRecord } from "./useRecord.ts";
 import { useFontMetrics } from "./useFontMetrics.ts";
 
@@ -15,23 +16,18 @@ export const field = {
 } as const;
 
 export function useEditor(initial: string, free: boolean) {
-  const { raw, setRaw, board, saved } = useRecord(initial);
+  const { raw, setRaw, opening, saved } = useRecord(initial);
+  const board = !!opening;
   const entry = useRef<HTMLTextAreaElement>(null);
   const hand = useRef<HTMLTextAreaElement>(null);
-  const latin = /[a-z]/i.test(raw);
-  const rack = board
-    ? {
-        text: raw,
-        cursor: entry.current?.selectionStart ?? 0,
-        range: (a: number, b: number): [number, number] => [a, b],
-      }
-    : rackText(raw, entry.current?.selectionStart ?? 0);
+  const latin = latinInput(raw, opening);
+  const rack = rackText(raw, entry.current?.selectionStart ?? 0, board);
   const supported = !board && !free && /^[ -~]*$/.test(rack.text.trim().replace(hanNames, ""));
 
-  // Keep spaced commands in a single shaping run on WebKit.
   const [joinWords, setJoinWords] = useState(false);
-  const display = joinWords ? rack.text.replaceAll(" ", "\u202f") : rack.text;
-  const shaped = display.trim().replace(/\s+/g, joinWords ? "\u202f" : " ");
+  const display = displayText(rack.text, joinWords);
+  // Spaces inside the seed participate in the deal.
+  const shaped = board ? display : display.trim().replace(/\s+/g, joinWords ? joinedSpace : " ");
   // Keep the two native editors independent during IME composition. Only
   // write changes across when the source or rendered rack actually changes.
   function replace(value: string, focus = false, fresh = false) {
@@ -65,7 +61,7 @@ export function useEditor(initial: string, free: boolean) {
     const source = entry.current!;
     const target = hand.current!;
     const old = rack.text;
-    const next = joinWords ? target.value.replaceAll("\u202f", " ") : target.value;
+    const next = joinWords ? target.value.replaceAll(joinedSpace, " ") : target.value;
     if (old === next) return;
     // Prefer the edit at the caret for consecutive identical tiles.
     let left = 0,
@@ -97,6 +93,7 @@ export function useEditor(initial: string, free: boolean) {
     raw,
     setRaw,
     board,
+    opening,
     saved,
     latin,
     entry,

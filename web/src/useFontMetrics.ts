@@ -12,6 +12,7 @@ export function useFontMetrics(
   const diagnosis = useRef<HTMLDivElement>(null);
   const declared = useRef<HTMLDivElement>(null);
   const probe = useRef<HTMLSpanElement>(null);
+  const joined = useRef<HTMLSpanElement>(null);
   const pieces = useRef<HTMLSpanElement>(null);
   const [missingBoard, setMissingBoard] = useState(false);
   const [scored, setScored] = useState(false);
@@ -22,7 +23,9 @@ export function useFontMetrics(
       // The OpenType features have zero advance until the font finds a
       // declared meld or a winning hand. No scoring rules live in JS.
       if (document.fonts.check("40px maa4zoek3")) {
-        setJoinWords(probe.current!.offsetWidth > 0);
+        // Only the complete hand scores. A wider joined version indicates
+        // that ordinary spaces split the hand into independent runs.
+        setJoinWords(joined.current!.offsetWidth > probe.current!.offsetWidth);
         // Some shapers return no game glyphs while the separate frame still paints.
         setMissingBoard(pieces.current?.offsetWidth === 0);
       }
@@ -53,5 +56,5 @@ export function useFontMetrics(
     };
   }, [hand, board, text, supported, scored, warning, setJoinWords]);
 
-  return { awards, diagnosis, declared, probe, pieces, missingBoard, scored, warning };
+  return { awards, diagnosis, declared, probe, joined, pieces, missingBoard, scored, warning };
 }

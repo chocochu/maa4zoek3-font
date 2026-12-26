@@ -59,11 +59,11 @@ def check_sort(mode):
         "發中中中三索二索一索五筒四筒三筒三萬二萬一萬摸發",
         "九萬八萬七萬六萬五萬四萬三萬二萬一萬中中中東槓中摸東",
         "中中發發發白白一萬二萬三萬四筒五筒東碰中打東食六筒",
-        "開枱033摸打一萬",
-        "開枱198摸暗槓二筒",
-        "開枱088423摸打中西食糊埋單",
-        "開枱024574摸打三索摸埋單",
-        *("開枱" + seed + "摸" for seed in SEEDS),
+        "開枱[205854]摸打一萬",
+        "開枱[669639]摸暗槓二筒",
+        "開枱[176667]摸打中西食糊埋單",
+        "開枱[1473943]摸打三索摸埋單",
+        *(f"開枱[{seed}]摸" for seed in SEEDS),
     ):
         assert shape(line + "排牌", mode)[0] == ordered(line), line
     assert shape("中一萬中中白中一萬中排牌", mode)[0] == [
@@ -73,11 +73,11 @@ def check_sort(mode):
         "excess31",
         "face33",
     ]
-    game = "min3 cap8 roundE play033"
+    game = "min3 cap8 roundE play[205854]"
     moves = " d x1m sp x9p d v"
     assert shape(game + " o" + moves, mode)[0] == ordered(game + moves)
     assert shape(game + moves + " sort u", mode)[0] == shape(game + moves, mode)[0]
-    assert shape("開枱033排牌摸返去", mode)[0] == ordered("開枱033")
+    assert shape("開枱[205854]排牌摸返去", mode)[0] == ordered("開枱[205854]")
     assert shape("1m sorted", mode)[0][-1] == "uni0064"
 
 
@@ -127,27 +127,29 @@ def verify():
     check_sort(mode)
     samples = [
         "10k2p3s",
-        "min3 cap8 roundE play033 d x1m",
-        "南圈開枱002414摸打南摸打六萬埋單",
+        "min3 cap8 roundE play[205854] d x1m",
+        "開枱[HK 42!]摸",
+        "play[happyfriday] d",
+        "南圈開枱[516680]摸打南摸打六萬埋單",
         "東圈東位一萬二萬三萬三筒四筒五筒一索二索三索東東東發發",
         "1m 2m 3m 3p 4p 5p 1s 2s 3s R R R G draw green",
-        "#088423#",
-        "#088423#play d xR wwin b",
-        "play033 d x1m",
-        "play033 d x1m sp",
-        "play033 d x1m pass sp",
-        "play033 d x1m sp u",
-        "play033 d x1m sp x9p v",
-        "play007 d x5m c4m2m3m",
-        "play144 d x3m nk",
-        "play198 d ck2p",
-        "play003256 d x1m np x5m d ak8m",
-        "play000482 d xN v",
-        "play024574 d x3s d win",
-        "開枱698983摸打二萬睇牌",
-        "開枱123" + "".join("摸打" + TILES[i] for i in deal("123")[1][::4]),
+        "play[1]",
+        "play[176667] d xR wwin b",
+        "play[205854] d x1m",
+        "play[205854] d x1m sp",
+        "play[205854] d x1m pass sp",
+        "play[205854] d x1m sp u",
+        "play[205854] d x1m sp x9p v",
+        "play[0165] d x5m c4m2m3m",
+        "play[046576] d x3m nk",
+        "play[669639] d ck2p",
+        "play[1074423] d x1m np x5m d ak8m",
+        "play[0093660] d xN v",
+        "play[1473943] d x3s d win",
+        "開枱[1017510]摸打二萬睇牌",
+        "開枱[0]" + "".join("摸打" + TILES[i] for i in deal("0")[1][::4]),
     ]
-    samples.extend("開枱" + seed + "摸睇牌" for seed in SEEDS)
+    samples.extend(f"開枱[{seed}]摸睇牌" for seed in SEEDS)
     for setting, metrics in [(0, REGULAR), (0.5, WIDE), (1, TABLE)]:
         mode.set_variations({"MODE": setting})
         bounds = mode.get_font_extents("ltr")

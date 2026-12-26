@@ -2,41 +2,39 @@
 
 [廣東話](../scoring.md)
 
-Exactly 14 tiles in any order trigger the font’s hand check. A winning hand gets a 糊 seal, its matching patterns and a gold total. The hand `一萬二萬三萬三筒四筒五筒一索二索三索中中中發發` scores **2番** for 門前清 and 紅中. Incomplete and non-winning hands show no score.
+In **Regular**, the 14th tile triggers scoring. These hands finish on the same green dragon. Only the way it arrives changes.
 
-With no moves specified, all sets count as concealed and there is no self-draw bonus. Use `摸發` (`draw green`) for **3番**, or `食發` (`claim green`) to specify a discard. These commands also tell the font which tile completed a triplet or a nine-way wait.
+<!-- maa4zoek3:score -->
+| Last move | Full input | Score |
+| --- | --- | --- |
+| Add G | `1m 2m 3m 3p 4p 5p 1s 2s 3s R R R G G` | The concealed hand and red dragon triplet earn 1番 each. |
+| Draw G | `1m 2m 3m 3p 4p 5p 1s 2s 3s R R R G draw green` | Drawing the winning tile adds 1番 for 自摸, bringing the total to 3番. |
+| Claim G | `1m 2m 3m 3p 4p 5p 1s 2s 3s R R R G claim green` | Winning on a discard keeps 門前清 and 紅中 for 2番. |
 
 ## Set the winds and limits
 
-Try the same tiles with different [rule prefixes](commands.md#house-rules). Each matching wind triplet or kong earns 1番. When the seat and round are both East, a single set of 東 earns both bonuses.
+A triplet of 東 can earn both wind bonuses. Compare the [rule prefixes](house-rules.md) on the same hand.
 
-```text
-一萬二萬三萬三筒四筒五筒一索二索三索東東東發發
-三番起糊東位一萬二萬三萬三筒四筒五筒一索二索三索東東東發發
-三番起糊東位東圈一萬二萬三萬三筒四筒五筒一索二索三索東東東發發
-```
-
-The first line gets 1番 for 門前清. The second adds 門風 but falls short of three, so the font shows 番不足 and withholds the win and total. The third adds 圈風 and wins with 3番. Its English equivalent is `min3 seatE roundE 1m 2m 3m 3p 4p 5p 1s 2s 3s E E E G G`.
+<!-- maa4zoek3:score -->
+| Winds | Full input | Score |
+| --- | --- | --- |
+| No winds | `1m 2m 3m 3p 4p 5p 1s 2s 3s E E E G G` | Only 門前清 scores, for 1番. |
+| East seat | `min3 seatE 1m 2m 3m 3p 4p 5p 1s 2s 3s E E E G G` | The seat wind brings the total to 2番. 番不足 means it falls short of 3番. |
+| East seat and round | `min3 seatE roundE 1m 2m 3m 3p 4p 5p 1s 2s 3s E E E G G` | The round wind adds 1番. The hand now meets the minimum. |
 
 ## Replay a hand
 
-Set a single line of text in maa4zoek3. Start with 14 tiles, then alternate 打 (discard) and 摸 (draw). With 13 tiles, draw or claim first. These records produce the same hand.
+Keep the record on one line. Start with 14 tiles and discard first, or start with 13 and draw or claim. In a record, name each tile you draw. During a game, `d` draws it for you.
 
-```
-一萬二萬三萬四筒五筒六筒二索三索九索中中中發發打九索摸北打北摸四索
-10k 2m 3m 4p 5p 6p 2s 3s 9s R R R G G discard 9s draw north discard north draw 4s
-```
-
-Move the slider to replay a prefix. Tap a discard or winning draw to play a variation. **Draw blind** samples the unseen copies from a 136-tile set. **Back to record** restores the original text and position. Copy a variation before switching examples.
+<!-- maa4zoek3:score -->
+| Replay | Full input | Result |
+| --- | --- | --- |
+| Draw and discard | `10k 2m 3m 4p 5p 6p 2s 3s 9s R R R G G discard 9s draw north discard north draw 4s` | Discard 九索, draw and discard 北, then complete the bamboo run with 四索. |
+| Chow, pung and kong | `1m 2m 4m 5m 6m 7m R R E E E 5p 9s chow 3m 1m 2m discard 9s pung red discard 5p kong east draw 7m` | The kong replacement wins. Mixed one suit (3), red dragons (1) and 槓上自摸 (2) give 6番. |
 
 ### Calling tiles
 
-These two records each finish with 混一色 and 槓上自摸. Each command uses the **incoming tile first**. For 上, either order of the two tiles already in the hand works.
-
-```
-一萬二萬四萬五萬六萬七萬中中東東東五筒九索 上三萬一萬二萬打九索 碰中打五筒 槓東摸七萬
-1m 2m 4m 5m 6m 7m R R E E E 5p 9s chow 3m 1m 2m discard 9s pung red discard 5p kong east draw 7m
-```
+Put the **incoming tile first**. For a chow, the two tiles from your hand can go in either order.
 
 | Command | English | What happens |
 | --- | --- | --- |
@@ -45,13 +43,20 @@ These two records each finish with 混一色 and 槓上自摸. Each command uses
 | 槓東 | `kong east` | Claim a fourth copy, then draw a replacement. |
 | 暗槓東 | `concealed kong east` | Declare four loose copies on your turn, then draw a replacement. |
 | 加槓東 | `add kong east` | Add a loose 東 to your exposed 東 triplet, then draw a replacement. |
-| 食七萬 | `claim 7m` | Finish on another player's discard. A final `摸七萬` or `draw 7m` tests self-draw instead. |
+| 食七萬 | `claim 7m` | Finish on another player’s discard. Use `摸七萬` or `draw 7m` for self-draw. |
 
-### Counting 番
+## Counting 番
 
-The gold seal shows the total. The example above scores **6番** from 混一色 (3), 紅中 (1) and 槓上自摸 (2 including 自摸). By default, wins start at **0番** and cap at **13番**. These house limits replace the three-faan minimum and ten-faan ceiling in the [Hong Kong Mahjong Association rules, pp. 30–35](https://static1.squarespace.com/static/69fb2e71e03eda79b41ed536/t/6a735a3d189a197d3a88a1ff/1785944637696/HKMA_Rules_Bilingual_2026_MegaMahj.pdf#page=30).
+Values follow the [HKMA rules (pp. 30–35)](https://static1.squarespace.com/static/69fb2e71e03eda79b41ed536/t/6a735a3d189a197d3a88a1ff/1785944637696/HKMA_Rules_Bilingual_2026_MegaMahj.pdf#page=30), except maa4zoek3 defaults to **0番 minimum and 13番 cap** instead of 3–10 (use `三番起糊十番封頂` or `min3 cap10` to match HKMA). Every matching pattern stays visible.
 
-Every matching pattern stays visible. Add the following values unless a fixed hand applies.
+<!-- maa4zoek3:score -->
+| Pattern | Full input | How to spot it |
+| --- | --- | --- |
+| 平糊 | `1m 2m 3m 3p 4p 5p 1s 2s 3s 7s 8s 9s G G` | Four runs and a pair of green dragons. 門前清 brings the total to 2番. |
+| 清一色 | `1m 2m 3m 2m 3m 4m 5m 6m 7m 7m 8m 9m 9m 9m` | All characters. 清一色, 平糊 and 門前清 add up to 9番. |
+| 大四喜 | `E E E S S S W W W N N N R R` | All four wind triplets. The fixed 13番 takes precedence over the other patterns. |
+| 十三幺 | `1m 9m 1p 9p 1s 9s E S W N R G Wh Wh` | Every one, nine and honour, with a second white dragon to make the pair. |
+| 九蓮寶燈 | `1m 1m 1m 2m 3m 4m 5m 5m 6m 7m 8m 9m 9m 9m` | Start with 1112345678999 in one suit. Here the extra tile is 五萬. |
 
 | 番 | Pattern | What counts |
 | --- | --- | --- |
@@ -72,12 +77,10 @@ Every matching pattern stays visible. Add the following values unless a fixed ha
 | Fixed 13 | 十三幺 | All thirteen distinct terminals and honours plus a duplicate. |
 | Fixed 13 | 九蓮寶燈 | Concealed 1112345678999 plus one more in the same suit. On a discard the original hand must have all nine waits. |
 
-The highest matching fixed value replaces the sum. The selected cap applies last. For example, 大四喜 beats 字一色. 小四喜 (three wind sets and a pair of the fourth) gets a seal without a separate bonus.
+Add matching patterns unless a fixed hand applies. The highest fixed value replaces the sum (for example, 大四喜 beats 字一色), and the cap applies last. 小四喜 (three wind sets plus a wind pair) gets a seal with no extra 番.
 
 ## Which information counts
 
-**Played games.** Each seat scores its own wind once, including an exposed set. A round prefix sets the prevailing wind for this hand. Fixed scores still take precedence. For example, in `開枱002414摸打南摸打六萬埋單`, South wins on North’s discard with a pung of 南. South gets 1番 for 門風.
-
-**Standalone hands and replays.** Without a seat, a triplet of 東 earns no wind bonus. The example above with 槓東 therefore stays at 6番. A record assumes a legal source for each claim. The font checks for a fifth copy across the deal, draws and incoming claims, even if you discarded a copy earlier. Naming held tiles as part of 上, 暗槓 or 加槓 does not acquire them again.
-
-**Defaults.** The game uses 136 tiles, no flowers, no minimum and a 13番 cap. The [playing guide](playing.md#rules-and-limits) describes payments. There are no flower, last-tile or opening-hand bonuses. The game does not implement robbing a kong or liability payments.
+- **Played games.** Each seat scores its own wind once, exposed or concealed, plus any round prefix. In `開枱[516680]摸打南摸打六萬埋單`, South wins on North’s discard with a pung of 南 for 1番 門風.
+- **Standalone hands and replays.** Without a seat prefix, wind sets earn no 門風 (so the 槓東 example stays 6番). Records check for a fifth copy across the deal, draws and claims even after discards, without double-counting held tiles named in 上, 暗槓 or 加槓.
+- **Defaults.** 136 tiles, no flowers, 0番 minimum and 13番 cap. No flower, last-tile or opening-hand bonuses, and no robbing a kong or liability payments. See the [playing guide](playing.md#rules-and-limits) for payouts.
