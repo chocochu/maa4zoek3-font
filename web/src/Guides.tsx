@@ -2,11 +2,25 @@ import { useLayoutEffect, useState } from "preact/hooks";
 import { m } from "../../.cache/paraglide/messages";
 import type { Locale } from "../../.cache/paraglide/runtime";
 
+import commands from "../../docs/commands.md";
+import installation from "../../docs/installation.md";
+import playing from "../../docs/playing.md";
+import scoring from "../../docs/scoring.md";
+import enCommands from "../../docs/en/commands.md";
+import enInstallation from "../../docs/en/installation.md";
+import enPlaying from "../../docs/en/playing.md";
+import enScoring from "../../docs/en/scoring.md";
+
 const articles = ["commands", "playing", "scoring"] as const;
-const documents = import.meta.glob<string>(["../../docs/*.md", "../../docs/en/*.md"], {
-  import: "default",
-  eager: true,
-});
+const documents = {
+  "zh-HK": { commands, installation, playing, scoring },
+  en: {
+    commands: enCommands,
+    installation: enInstallation,
+    playing: enPlaying,
+    scoring: enScoring,
+  },
+};
 
 const topics = [
   ["commands", m.home_commands],
@@ -17,10 +31,8 @@ const topics = [
 ] as const;
 
 export function Guides({ locale }: { locale: Locale }) {
-  const folder = locale === "en" ? "../../docs/en" : "../../docs";
-  const guide = (name: string) => documents[`${folder}/${name}.md`]!;
-  const installation = guide("installation");
-  const firstPlatform = installation.indexOf("<details ");
+  const docs = documents[locale];
+  const firstPlatform = docs.installation.indexOf("<details ");
   const options = { locale };
   const [active, setActive] = useState({ article: "commands", topic: "commands" });
 
@@ -48,8 +60,8 @@ export function Guides({ locale }: { locale: Locale }) {
   return (
     <>
       <section id="installation" aria-label={m.home_install({}, options)}>
-        <div dangerouslySetInnerHTML={{ __html: installation.slice(0, firstPlatform) }} />
-        <div dangerouslySetInnerHTML={{ __html: installation.slice(firstPlatform) }} />
+        <div dangerouslySetInnerHTML={{ __html: docs.installation.slice(0, firstPlatform) }} />
+        <div dangerouslySetInnerHTML={{ __html: docs.installation.slice(firstPlatform) }} />
       </section>
       <section id="reference">
         <aside>
@@ -73,7 +85,7 @@ export function Guides({ locale }: { locale: Locale }) {
               key={id}
               id={id}
               hidden={active.article !== id}
-              dangerouslySetInnerHTML={{ __html: guide(id) }}
+              dangerouslySetInnerHTML={{ __html: docs[id] }}
             />
           ))}
         </div>
