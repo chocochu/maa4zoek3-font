@@ -7,7 +7,7 @@ from fontTools.ttLib import TTFont
 from fontTools.ttLib.tables.C_O_L_R_ import LayerRecord
 from fontTools.varLib.featureVars import addFeatureVariations
 
-from . import BASEFONT, FAMILY, ROOT
+from . import BASEFONT, FAMILY, REVISION, ROOT
 from .rules import WINDS
 from .tiles import BASE, GOLD, GREEN, IVORY, JADE, LIGHT, RED, SHADE, box
 from .wall import permutations
@@ -468,7 +468,7 @@ def build():
         if r.nameID in (1, 3, 4, 6):
             r.string = {
                 1: f"{FAMILY} Table",
-                3: f"{FAMILY} Table 1",
+                3: f"{FAMILY} Table {REVISION}",
                 4: f"{FAMILY} Table",
                 6: f"{FAMILY}Table-Regular",
             }[r.nameID]

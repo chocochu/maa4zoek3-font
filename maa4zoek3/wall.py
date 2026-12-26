@@ -7,7 +7,7 @@ from fontTools.pens.transformPen import TransformPen
 from fontTools.pens.ttGlyphPen import TTGlyphPen
 from fontTools.ttLib import TTFont
 
-from . import BASEFONT, FAMILY, ROOT
+from . import BASEFONT, FAMILY, REVISION, ROOT
 
 SIZE = 136
 DIGITS = 6
@@ -268,7 +268,7 @@ def build():
         if row.nameID in (1, 3, 4, 6):
             row.string = {
                 1: f"{FAMILY} Wall",
-                3: f"{FAMILY} Wall 1",
+                3: f"{FAMILY} Wall {REVISION}",
                 4: f"{FAMILY} Wall",
                 6: f"{FAMILY}Wall-Regular",
             }[row.nameID]

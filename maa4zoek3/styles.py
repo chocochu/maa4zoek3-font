@@ -19,13 +19,6 @@ TABLE = (11300, -1580)
 
 def apply(f):
     """Keep the base family name, including its Hong Kong localisation."""
-    version = "1.700"
-    f["head"].fontRevision = float(version)
-    for record in f["name"].names:
-        if record.nameID == 3:
-            record.string = f"{FAMILY} Regular {version}"
-        elif record.nameID == 5:
-            record.string = "Version " + version
     a, d = REGULAR
     f["hhea"].ascent = f["OS/2"].sTypoAscender = f["OS/2"].usWinAscent = a
     f["hhea"].descent = f["OS/2"].sTypoDescender = d

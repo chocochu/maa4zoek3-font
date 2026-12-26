@@ -2,6 +2,7 @@
 
 from fontTools.ttLib import TTFont
 
+from maa4zoek3 import FAMILY, REVISION, ROOT
 from maa4zoek3.styles import REGULAR, TABLE, WIDE, point
 
 from .test_game import FONT, GAME, SEEDS, TILES, deal, font, ordered_rack, shape
@@ -80,7 +81,21 @@ def check_sort(mode):
     assert shape("1m sorted", mode)[0][-1] == "uni0064"
 
 
+def check_versions():
+    for style in ("Regular", "Table", "Wall"):
+        path = FONT
+        if style != "Regular":
+            path = ROOT / "experiments" / style.lower() / f"{FAMILY}{style}.ttf"
+        for ext in (".ttf", ".woff2"):
+            with TTFont(path.with_suffix(ext)) as built:
+                assert abs(built["head"].fontRevision - float(REVISION)) < 1 / 65536
+                names = built["name"]
+                assert names.getDebugName(3) == f"{FAMILY} {style} {REVISION}"
+                assert names.getDebugName(5) == f"Version {REVISION}"
+
+
 def verify():
+    check_versions()
     with TTFont(FONT) as ttf, TTFont(FONT.with_suffix(".woff2")) as web:
         for tag in (
             "name",

@@ -15,7 +15,7 @@ from fontTools.pens.ttGlyphPen import TTGlyphPen
 from fontTools.svgLib.path import parse_path
 from fontTools.ttLib import TTFont
 
-from . import BASEFONT, FAMILY, ROOT, rules
+from . import BASEFONT, FAMILY, REVISION, ROOT, rules
 from .calls import COMMANDS, GROUPS, SORT_WORDS
 from .english import CODES, compile_english, names
 from .hand import MAX_DISCARDS, PATTERNS, SEALS, TOTALS, WARNINGS, compile_hand
@@ -670,11 +670,11 @@ def build():
             "styleName": "Regular",
             "psName": f"{FAMILY}-Regular",
             "fullName": f"{FAMILY} Regular",
-            "uniqueFontIdentifier": f"{FAMILY} Regular 0.7",
+            "uniqueFontIdentifier": f"{FAMILY} Regular {REVISION}",
             "copyright": base["name"].getDebugName(0)
             + " / "
             + hk["name"].getDebugName(0),
-            "version": "Version 0.700",
+            "version": f"Version {REVISION}",
             "licenseDescription": "SIL Open Font License 1.1. Includes modified glyphs from I.Mahjong HK (M+ Fonts License).",
             "description": "Tile lettering adapted from I.Mahjong HK by 內木一郎, based on GL-MahjongTile. Brush lettering from Yuji Boku.",
         }
@@ -687,7 +687,7 @@ def build():
     )
     addOpenTypeFeaturesFromString(font, features)
     # Rebuild the same binary for the same input.
-    font["head"].fontRevision = 0.7
+    font["head"].fontRevision = float(REVISION)
     font.recalcTimestamp = False
     font["head"].created = font["head"].modified = base["head"].modified
     # The playable font and the wall and replay experiments start here.
