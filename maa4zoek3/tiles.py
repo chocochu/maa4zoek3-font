@@ -1,7 +1,6 @@
 """Build 麻雀體 from Yuji Boku, I.Mahjong HK and custom tile engravings."""
 
 from hashlib import sha256
-from json import dumps
 from math import cos, sin, tau
 from urllib.request import urlretrieve
 
@@ -15,10 +14,11 @@ from fontTools.pens.ttGlyphPen import TTGlyphPen
 from fontTools.svgLib.path import parse_path
 from fontTools.ttLib import TTFont
 
-from . import BASEFONT, FAMILY, REVISION, ROOT, rules
-from .calls import COMMANDS, GROUPS, SCORE_WORDS, SORT_WORDS
-from .english import CODES, HONOUR_KEYS, compile_english, names
-from .hand import MAX_DISCARDS, PATTERNS, SEALS, TOTALS, WARNINGS, compile_hand
+from . import BASEFONT, FAMILY, REVISION, ROOT
+from .calls import GROUPS
+from .english import compile_english
+from .hand import PATTERNS, SEALS, TOTALS, WARNINGS, compile_hand
+from .vocabulary import ALIASES, HONOURS, NUM, TILES
 
 
 def font_source(filename, path, digest):
@@ -31,18 +31,6 @@ def font_source(filename, path, digest):
     return TTFont(local)
 
 
-NUM = "一二三四五六七八九"
-HONOURS = "東南西北中發白"
-TILES = [n + s for s in "萬筒索" for n in NUM] + list(HONOURS)
-ALIASES = {n + "條": n + "索" for n in NUM} | {n + "餅": n + "筒" for n in NUM}
-ALIASES.update(
-    {
-        str(i + 1) + s: ALIASES.get(n + s, n + s)
-        for s in "萬筒索條餅"
-        for i, n in enumerate(NUM)
-    }
-)
-ALIASES.update({"白板": "白", "發財": "發", "紅中": "中"})
 INK, RED, GREEN, IVORY, EDGE, BASE, LIGHT, SHADE, ETCH, JADE, GOLD, BLUSH = range(12)
 COLORS = [
     "18347b",
@@ -497,174 +485,6 @@ def stylistic_sets():
                 @faces' <0 1150 {-5 * WIDTH} 0> {"@faces " * 5};
         }} ss01;
     """
-
-
-# These aliases feed both GSUB and the playable keyboard. The long English
-# names used for static hands are not valid inside a game record.
-DEALS = ("開枱", "開局")
-PLAY = ("play", "Play", "PLAY")
-GAME_CODES = {
-    "摸": "d",
-    "過": "pass",
-    "碰": "p",
-    "槓": "k",
-    "食糊": "win",
-    "睇牌": "v",
-    "返去": "u",
-    "埋單": "b",
-    "打": "x",
-    "暗槓": "ck",
-    "加槓": "ak",
-    "上": "c",
-}
-
-
-def discard_prefixes():
-    """Partial discard spellings that the font keeps in the footer."""
-    key = GAME_CODES["打"]
-    words = {"打": key}
-    for rank, n in enumerate(NUM, 1):
-        words["打" + n] = words[f"打{rank}"] = f"{key}{rank}"
-    return words
-
-
-def game_words():
-    """Command spellings shared by the font and the playground undo stack."""
-    words = {
-        "摸": "draw",
-        "過": "pass",
-        "碰": "pong",
-        "槓": "kong",
-        "食糊": "finish",
-        "睇牌": "show",
-        **dict.fromkeys((*SORT_WORDS, "o"), "sort"),
-        "返去": "undo",
-        "埋單": "bill",
-    }
-    for word, i in (
-        {t: i for i, t in enumerate(TILES)}
-        | {k: TILES.index(t) for k, t in ALIASES.items()}
-    ).items():
-        words["打" + word] = "play" + str(i)
-        words["碰" + word] = "p" + str(i)
-        words["槓" + word] = "k" + str(i)
-    for k, ts in GROUPS.items():
-        if k.startswith("ch"):
-            for x, y in (ts[1:], ts[:0:-1]):
-                words["上" + TILES[ts[0]] + TILES[x] + TILES[y]] = k
-    for q, wind in enumerate("南西北", 1):
-        for action, code in (("碰", "pong"), ("槓", "kong"), ("食糊", "finish")):
-            words[wind + action] = code + str(q)
-    for i, tile in enumerate(TILES):
-        words["暗槓" + tile] = "hide" + str(i)
-        words["加槓" + tile] = "add" + str(i)
-    # Both languages feed the same action tokens before undo and replay.
-    for han, key in GAME_CODES.items():
-        if han in words:
-            words[key] = words[han]
-            if han == "過":
-                words["-"] = words[han]
-    for q, seat in enumerate("swn", 1):
-        for key in (GAME_CODES[action] for action in ("碰", "槓", "食糊")):
-            words[seat + key] = words[key] + str(q)
-    for code, tile in names():
-        if not tile.startswith("tile") or " " in code:
-            continue
-        if len(code) > 2 and not code.endswith(("0000", "0,000", "0k")):
-            continue
-        for key, action in (
-            ("打", "play"),
-            ("碰", "p"),
-            ("槓", "k"),
-            ("暗槓", "hide"),
-            ("加槓", "add"),
-        ):
-            words[GAME_CODES[key] + code.lower()] = action + tile[4:]
-    for key, ts in GROUPS.items():
-        if key.startswith("ch"):
-            first, left, right = (CODES[t] for t in ts)
-            words[GAME_CODES["上"] + first + left + right] = key
-            words[GAME_CODES["上"] + first + right + left] = key
-    return words
-
-
-def write_vocabulary():
-    # The specimen also needs the canonical spellings to bridge browser
-    # shaping runs when a hand mixes Han and Latin text.
-    codes = dict(zip(TILES, CODES, strict=True))
-    spellings = {t: t for t in TILES} | ALIASES
-    keyboard = {key: codes[tile] for key, tile in spellings.items()}
-    keyboard.update(COMMANDS)
-    settings = {han: code for _, han, code in rules.vocabulary()}
-    # Reuse the font's input vocabulary when splitting a replay into steps.
-    words = {
-        key: TILES[int(target[4:])]
-        for key, target in names()
-        if target.startswith("tile")
-    }
-    actions = {"ch": "上", "p": "碰", "k": "槓", "a": "加槓", "h": "暗槓"}
-    options = [
-        [
-            actions[g.rstrip("0123456789_")],
-            *[TILES[i] for i in (ts if g.startswith("ch") else ts[:1])],
-        ]
-        for g, ts in GROUPS.items()
-    ]
-    game = game_words()
-    # The browser can split mixed scripts before OpenType sees a whole game.
-    # Give each Cantonese move a short spelling for the same action token.
-    english = sorted((key for key in game if key.isascii()), key=len)
-    short = {}
-    for key in english:
-        short.setdefault(game[key], key)
-    aliases = {key: short[token] for key, token in game.items() if not key.isascii()}
-    compact = GAME_CODES | {
-        tile: key.capitalize()
-        for tile, key in zip(TILES[27:], HONOUR_KEYS, strict=True)
-    }
-    syntax = {
-        "deals": DEALS,
-        "play": PLAY,
-        "discardPrefixes": discard_prefixes(),
-        "undo": [key for key, value in game.items() if value == "undo"],
-        "sort": [key for key, value in game.items() if value == "sort"],
-        "score": SCORE_WORDS,
-        "handSort": SORT_WORDS,
-        "handMoves": COMMANDS,
-    }
-    header = (
-        "// Generated by maa4zoek3/tiles.py with bun run build:fonts. Do not edit.\n"
-    )
-    keys = dumps(keyboard, ensure_ascii=False, indent=2)
-    (ROOT / "web/src/tiles.ts").write_text(
-        header
-        + "export const tileCodes: Record<string, string> = "
-        + keys
-        + ";\nexport const ruleCodes: Record<string, string> = "
-        + dumps(settings, ensure_ascii=False, indent=2)
-        + ";\nexport const gameCodes: Record<string, string> = "
-        + dumps(compact, ensure_ascii=False, indent=2)
-        + ";\nexport const syntax = "
-        + dumps(syntax, ensure_ascii=False, indent=2)
-        + ";\nexport const gameAliases: Record<string, string> = "
-        + dumps(aliases, ensure_ascii=False, indent=2)
-        + ";\nexport const englishMoves = "
-        + dumps("|".join(reversed(english)))
-        + ";\n",
-        encoding="utf-8",
-    )
-    # Classic scripts keep the standalone examples usable over file://.
-    (ROOT / "examples/tiles.js").write_text(
-        header
-        + "const tileCodes = "
-        + keys
-        + ";\nconst englishTiles = "
-        + dumps(words, ensure_ascii=False, separators=(",", ":"))
-        + ";\nconst callOptions = "
-        + dumps(options, ensure_ascii=False, separators=(",", ":"))
-        + f";\nconst maxDiscards = {MAX_DISCARDS};\n",
-        encoding="utf-8",
-    )
 
 
 def build():

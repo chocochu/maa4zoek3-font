@@ -1,7 +1,7 @@
 """Turn a bracketed phrase into the six digits consumed by the live shuffle."""
 
 from ..table import join
-from ..tiles import DEALS, PLAY
+from ..vocabulary import DEALS, PLAY
 
 
 def opening(letters, put, group, stage, definitions):

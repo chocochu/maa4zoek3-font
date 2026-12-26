@@ -29,7 +29,7 @@ Board prompts stay in Chinese, and spaces between English moves are optional.
 | `u` | `返去` | Undo a complete move. Use Delete for a partial word. |
 | `b` | `埋單` | Show all four balances after any win or draw. |
 
-Use `1m`–`9m` (萬), `1p`–`9p` (筒), `1s`–`9s` (索) and `E S W N R G Wh` (東南西北中發白). Use `m`/`p`/`s` for chow. In `sp`, `s` is South the player, while `S` in `xS` is South the tile. Long names like `two dots` are for base mode.
+Every move accepts the same [Chinese tile names and short codes](tiles-and-hand-records.md). For example, `暗槓二餅` and `ck2t` mean the same thing. For a chow, put the claimed tile first. The other two can swap places, so `上四萬二萬三萬` and `c40k3w2c` are equivalent. Long English names like `two dots` are for standalone hands.
 
 ## Start a game
 
@@ -97,6 +97,7 @@ Each line starts a separate game. For a discard win, stop before the seat comman
 <!-- maa4zoek3:wide -->
 | Move | Game record | Result |
 | --- | --- | --- |
+| Pung | `play[864] d x1s p8b` | Take North’s 八索 to make a pung with the two in your hand. |
 | Chow | `play[0165] d x5m c4m2m3m` | Take North’s 四萬 to make 二三四萬. |
 | Kong | `play[046576] d x3m nk` | Kong 七筒 and draw 一索 from the back. |
 | Concealed kong | `play[669639] d ck2p` | Concealed kong with a 三筒 replacement. |

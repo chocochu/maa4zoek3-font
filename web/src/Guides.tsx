@@ -4,6 +4,8 @@ import { useLanguage } from "./language.ts";
 import type { GuideBlock, Illustration } from "../content.ts";
 import { displayText, fontClass } from "./specimen.ts";
 import { Icon } from "./Icon.tsx";
+import { GuideMarkup, KeyText, KeybindTooltip } from "./Keybind.tsx";
+import { bindingFor } from "./keybinds.ts";
 
 import tiles from "../../docs/tiles-and-hand-records.md";
 import playing from "../../docs/playing.md";
@@ -38,6 +40,7 @@ function GuideFigure({ figure }: { figure: Illustration }) {
           {examples.map((item, i) => (
             <button
               key={item.label}
+              class={bindingFor(item.label) ? "keybind" : undefined}
               type="button"
               aria-pressed={item === example}
               onClick={() => select(i)}
@@ -54,20 +57,23 @@ function GuideFigure({ figure }: { figure: Illustration }) {
       <figcaption aria-live="polite" aria-atomic="true">
         <div class="example-input">
           <Icon name="input" />
-          <code>{example.record}</code>
+          <code>
+            <KeyText text={example.record} context={style === "wide" ? "game" : "hand"} />
+          </code>
         </div>
-        {example.caption}
+        <KeyText text={example.caption} />
       </figcaption>
     </figure>
   );
 }
 
-function Blocks({ blocks }: { blocks: GuideBlock[] }) {
+type Mode = "hand" | "game";
+function Blocks({ blocks, mode }: { blocks: GuideBlock[]; mode: Mode }) {
   return (
     <>
       {blocks.map((block, i) =>
         typeof block === "string" ? (
-          <div key={i} dangerouslySetInnerHTML={{ __html: block }} />
+          <GuideMarkup key={i} html={block} mode={mode} />
         ) : (
           <GuideFigure key={i} figure={block} />
         ),
@@ -76,13 +82,17 @@ function Blocks({ blocks }: { blocks: GuideBlock[] }) {
   );
 }
 
-function Sections({ page }: { page: typeof installation }) {
+function Sections({ page, mode }: { page: typeof installation; mode: Mode }) {
   return (
     <>
       {page.sections.map(({ id, title, body }) => (
         <details key={id} id={id}>
-          <summary>{title}</summary>
-          <Blocks blocks={body} />
+          <summary>
+            <span>
+              <KeyText text={title} inControl />
+            </span>
+          </summary>
+          <Blocks blocks={body} mode={mode} />
         </details>
       ))}
     </>
@@ -118,9 +128,9 @@ export function Guides() {
   return (
     <>
       <section id="installation" aria-label={m.home_install({}, options)}>
-        <Blocks blocks={install.intro} />
+        <Blocks blocks={install.intro} mode="hand" />
         <div>
-          <Sections page={install} />
+          <Sections page={install} mode="hand" />
         </div>
       </section>
       <section id="reference">
@@ -135,14 +145,19 @@ export function Guides() {
           </nav>
         </aside>
         <div class="guides">
-          {topics.map((topic) => (
-            <article key={topic.id} id={topic.id} hidden={active !== topic.id}>
-              <Blocks blocks={topic[locale].intro} />
-              <Sections page={topic[locale]} />
-            </article>
-          ))}
+          {topics.map((topic) => {
+            const mode =
+              topic.id === "scoring" || topic.id === "tiles-and-hand-records" ? "hand" : "game";
+            return (
+              <article key={topic.id} id={topic.id} hidden={active !== topic.id}>
+                <Blocks blocks={topic[locale].intro} mode={mode} />
+                <Sections page={topic[locale]} mode={mode} />
+              </article>
+            );
+          })}
         </div>
       </section>
+      <KeybindTooltip />
     </>
   );
 }

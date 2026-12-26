@@ -25,7 +25,7 @@ bun run test
 
 The first font build downloads two pinned artwork sources and verifies their SHA-256 digests. Later builds reuse `.cache/`.
 
-- `bun run build:fonts` builds the public TTF and WOFF2 in `fonts/`. [tiles.py](maa4zoek3/tiles.py) also writes [the site vocabulary](web/src/tiles.ts) and [the offline examples’ script](examples/tiles.js). Edit the compiler and commit the regenerated files. CI rebuilds and checks for a clean tree.
+- `bun run build:fonts` builds the public TTF and WOFF2 in `fonts/`. [vocabulary.py](maa4zoek3/vocabulary.py) defines the shared inputs and writes [the site vocabulary](web/src/tiles.ts) and [the offline examples’ script](examples/tiles.js). Edit the compiler and commit the regenerated files. CI rebuilds and checks for a clean tree.
 - `bun run build:experiments` builds [Wall](experiments/wall/README.en.md) and [Table](experiments/table/README.en.md) for local use. Git and the website exclude these four binaries. Font and model checks prepare missing or stale demo fonts automatically. The wall provides an independent inventory check.
 - Set the release version in [pyproject.toml](pyproject.toml). The font revision uses one minor digit and two patch digits, so 1.7.0 becomes 1.700.
 
@@ -35,7 +35,7 @@ Keep the [embeddable stylesheet](fonts/maa4zoek3.css) beside the WOFF2. The site
 
 The browser mounts the [Preact app](web/src/App.tsx) in a small [HTML shell](web/index.html). Edit the [playground](web/src/Playground.tsx), [guide navigation](web/src/Guides.tsx) or [styles](web/src/style.css) there. Paraglide JS compiles [Cantonese](web/messages/zh-HK.json) and [English](web/messages/en.json) messages. The default locale is `zh-HK`. Keep both catalogs in sync. Only rich paragraphs accept trusted inline HTML. The reference comes from the [Cantonese guides](docs/) and [English translations](docs/en/). Keep the same section anchors so links work in both languages.
 
-Run `bun dev` from the repository root. Vite loads [the entry point](web/src/main.tsx) and updates components and styles as you edit. The [font compiler](maa4zoek3/tiles.py) generates the typed tile vocabulary and a classic script for the offline examples.
+Run `bun dev` from the repository root. Vite loads [the entry point](web/src/main.tsx) and updates components and styles as you edit. The [keyboard](web/src/Keyboard.tsx) and [guide tooltips](web/src/Keybind.tsx) share the same [input parser](web/src/inputs.ts).
 
 Run `bun run build:web` to build the site and `bun run preview` to serve it locally. Copy the contents of `web/dist/` to a static host. Git ignores this generated folder.
 

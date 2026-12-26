@@ -1,4 +1,5 @@
-import { append, move, newDeal, sortHand } from "./rack.ts";
+import { append, newDeal, sortHand } from "./rack.ts";
+import { move } from "./inputs.ts";
 
 export type Example = { record: string; style: "Regular" | "Wide" | "Board" };
 

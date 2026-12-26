@@ -8,7 +8,7 @@ import uharfbuzz as hb
 
 from maa4zoek3 import ROOT
 from maa4zoek3.calls import GROUPS
-from maa4zoek3.tiles import TILES
+from maa4zoek3.vocabulary import TILES, game_tiles
 from tools.shuffle import COUNT, pack
 
 from . import records
@@ -224,7 +224,17 @@ def english_cases():
         ("play[046576] d x3m nk", "開枱[046576]摸打三萬北槓"),
         ("play[046576]dx3mk7p", "開枱[046576]摸打三萬槓七筒"),
         ("play[046576] d x3m p7p", "開枱[046576]摸打三萬碰七筒"),
+        # Tile aliases work in every argument slot, independently of the verb.
+        ("play[0165] d x10k c40k2c3w", "開枱[0165]摸打一萬上四萬二萬三萬"),
+        ("play[0165] d x1c 上4萬3w20,000", "開枱[0165]摸打一萬上四萬二萬三萬"),
+        ("play[687790] d x4m c4t2d3p", "開枱[687790]摸打四萬上四筒二筒三筒"),
+        ("開枱[687790]摸打4萬上4餅二筒3餅", "開枱[687790]摸打四萬上四筒二筒三筒"),
+        ("play[046576] d x3w p7d", "開枱[046576]摸打三萬碰七餅"),
+        ("play[046576] d x3c k7t", "開枱[046576]摸打三萬槓7餅"),
         ("play[669639] d ck2p", "開枱[669639]摸暗槓二筒"),
+        ("play[669639] d ck2t", "開枱[669639]摸暗槓2餅"),
+        ("play[669639] d 暗槓2d u", "開枱[669639]摸"),
+        ("play[1074423] d x1m np x5m d ak80k", "開枱[1074423]摸打一萬北碰打五萬摸加槓8萬"),
         ("play[1074423] d x1m np x5m d ak8m", "開枱[1074423]摸打一萬北碰打五萬摸加槓八萬"),
         ("play[176667] d xR wwin b", "開枱[176667]摸打中西食糊埋單"),
         ("play[24155] d xG nwin", "開枱[24155]摸打發北食糊"),
@@ -233,6 +243,17 @@ def english_cases():
         ("play[123] d x2p", "開枱[123]摸打二筒"),
     ):
         assert play(english) == play(chinese), english
+    # North offers 八索 in this hand. Change either part of the claim
+    # independently, then undo the whole claim as a single operation.
+    offer = "play[864] d x1s "
+    before = play(offer, "live3mayPung")
+    after = play(offer + "碰八索", "meldp25")
+    for verb in ("碰", "p"):
+        for tile in list(game_tiles())[TILES.index("八索")]:
+            record = offer + verb + tile
+            assert play(record) == after, record
+            assert play(record + " u") == before, record
+
     for seed in SEEDS:
         assert play(f"play[{seed}]") == play(f"開枱[{seed}]")
     for text in (

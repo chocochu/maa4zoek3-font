@@ -30,7 +30,8 @@ from .runtime.emitter import Emitter
 from .runtime.seeds import opening
 from .runtime.wins import checks
 from .table import Artwork, join, series
-from .tiles import LANGUAGES, discard_prefixes, game_words, stylistic_sets, tile_input
+from .tiles import LANGUAGES, stylistic_sets, tile_input
+from .vocabulary import CHOW, VERBS, discard_prefixes, game_tiles, game_words
 
 
 def prepare():
@@ -105,13 +106,48 @@ def program(a):
     def command(w):
         return join(keys[cmap[ord(c)]] for c in w)
 
-    words = game_words()
-    singles = {command(w): put("do" + v) for w, v in words.items() if len(w) == 1}
-    stage(
-        "Read",
-        [rule(command(w), put("do" + v)) for w, v in words.items() if len(w) > 1],
-    )
-    stage("Keys", [rule(g, dst) for g, dst in singles.items()])
+    # Normalize multi-key tile arguments once, before reading any verbs.
+    # A lone S or 南 can also name a seat, so leave single keys in place
+    # and accept them as tiles only in the argument position of a move.
+    tile_rules, arguments, tile_keys = [], [], []
+    for i, forms in enumerate(game_tiles()):
+        keys_for_tile = [command(word) for word in forms if len(word) == 1]
+        if not keys_for_tile:
+            tile_keys.append(put(f"keyTile{i}"))
+            keys_for_tile.append(tile_keys[-1])
+        glyph = keys_for_tile[0]
+        arguments.append(
+            glyph if len(keys_for_tile) == 1 else f"[{join(keys_for_tile)}]"
+        )
+        tile_rules.extend(
+            rule(command(word), glyph) for word in forms if len(word) > 1
+        )
+    group("tileKeys", tile_keys)
+    stage("GameTiles", tile_rules)
+
+    tokens, singles, moves = set(), [], []
+
+    def bind(src, token):
+        dst = put("do" + token)
+        tokens.add(dst)
+        (moves if " " in src else singles).append(rule(src, dst))
+
+    for word, token in game_words():
+        bind(command(word), token)
+    for name, verb in VERBS.items():
+        if verb.tile:
+            for key in (name, verb.code):
+                for i, tile in enumerate(arguments):
+                    bind(command(key) + " " + tile, verb.tile + str(i))
+    for token, tiles in GROUPS.items():
+        if not token.startswith("ch"):
+            continue
+        first, left, right = (arguments[i] for i in tiles)
+        for key in (CHOW, VERBS[CHOW].code):
+            bind(join([command(key), first, left, right]), token)
+            bind(join([command(key), first, right, left]), token)
+    stage("Read", moves)
+    stage("Keys", singles)
     # Keep incomplete prefixes visible in the footer as an IME commits
     # characters, without interpreting a partly typed discard as a move.
     partial = discard_prefixes()
@@ -133,9 +169,8 @@ def program(a):
         ],
     )
 
-    tokens = sorted({"do" + v for v in words.values()})
-    group("tokens", tokens)
-    group("actions", [g for g in tokens if g != "doundo"])
+    group("tokens", sorted(tokens))
+    group("actions", sorted(tokens - {"doundo"}))
     # Reveal and sort are viewing preferences, transparent to subsequent plays.
     hints = [f"live{q}{k}" for q in (1, 2, 3) for k in ("mayWin", "mayPung", "mayKong")]
     group("liveHints", hints)
@@ -174,7 +209,7 @@ def program(a):
     settle = resume(live, plans)
     place_table(live, plans)
     post = layout(a, put, group, sorted(prefixes), plans)
-    stage("Clean", ["sub [@tokens @gameKeys] by uni932F;"])
+    stage("Clean", ["sub [@tokens @gameKeys @tileKeys] by uni932F;"])
     stage("Spacer", ["sub rackStart by offset;"])
     # Reuse the same tile, move and scoring features for both modes.
     # The table footer needs its own widths and positioning. Protect

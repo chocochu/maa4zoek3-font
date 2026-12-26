@@ -8,7 +8,8 @@ from fontTools.ttLib import TTFont
 
 from maa4zoek3 import ROOT
 from maa4zoek3.hand import MAX_DISCARDS, SEALS
-from maa4zoek3.tiles import ALIASES, TILES, WIDTH
+from maa4zoek3.tiles import WIDTH
+from maa4zoek3.vocabulary import ALIASES, TILES, names
 
 
 def wins(tiles, runs_only=False):
@@ -401,7 +402,11 @@ def verify(path=ROOT / "fonts/maa4zoek3.ttf"):
             inks = {layer.name for layer in font["COLR"].ColorLayers[name]}
             assert all(part.glyphName in inks for part in shape.components), tile
 
-    cases = {}
+    cases = {
+        word: ["face" + target[4:]]
+        for word, target in names()
+        if target.startswith("tile")
+    }
     for key, value in ({t: t for t in TILES} | ALIASES).items():
         cases[key] = [f"face{TILES.index(value)}"]
     for i, word in enumerate(

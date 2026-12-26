@@ -1,31 +1,31 @@
-import { gameCodes, syntax, gameAliases, englishMoves, ruleCodes, tileCodes } from "./tiles.ts";
+import { gameCodes, syntax, ruleCodes } from "./tiles.ts";
+import {
+  actions,
+  choices,
+  commandPattern,
+  movePattern,
+  readMove,
+  tileInputs,
+  tiles,
+  tilePattern,
+  verbKeys,
+  dealPattern,
+  unsupported,
+} from "./inputs.ts";
 
-export const tiles = Object.keys(tileCodes).slice(0, 34);
+// For mixed-script static text, prefer full wind and dragon names so
+// adjacent English words cannot turn into ambiguous one-letter codes.
 const hanCodes: Record<string, string> = {
-  ...tileCodes,
+  ...Object.fromEntries(
+    tileInputs.flatMap((tile) =>
+      tile.han.map((name) => [name, tile.han[0]!.length === 1 ? tile.names[0]! : tile.codes[0]!]),
+    ),
+  ),
+  ...syntax.handMoves,
   ...ruleCodes,
   [syntax.score[0]!]: syntax.score[1]!,
   [syntax.handSort[0]!]: syntax.handSort[1]!,
 };
-// Both keyboards use short tile codes. Only move names differ between modes.
-const handCodes: Record<string, string> = { ...gameCodes, ...syntax.handMoves };
-export const code = (key: string, board: boolean) =>
-  (board ? gameCodes : handCodes)[key] ?? tileCodes[key]!;
-
-export function move(
-  latin: boolean,
-  board: boolean,
-  action: string,
-  picked: string[] = [],
-  seat = "",
-) {
-  if (!latin) return seat + action + picked.join("");
-  const prefix = seat ? code(seat, board).toLowerCase() : "";
-  return [prefix + code(action, board), ...picked.map((tile) => code(tile, board))].join(
-    board ? "" : " ",
-  );
-}
-
 export function append(raw: string, latin: boolean, ...commands: string[]) {
   return [raw.trimEnd(), ...commands].join(latin ? " " : "");
 }
@@ -49,19 +49,28 @@ const rulePrefix = new RegExp(
 const boardCodes: Record<string, string> = {
   ...Object.fromEntries(syntax.deals.map((word) => [word, syntax.play[0]!])),
   ...ruleCodes,
-  ...gameAliases,
+  ...Object.fromEntries(actions.map(([name, key]) => [name!, key!])),
 };
 
-function words(codes: Record<string, string>) {
-  return Object.keys(codes)
-    .toSorted((a, b) => b.length - a.length)
-    .join("|");
+export const hanNames = new RegExp(choices(Object.keys(hanCodes)), "gu");
+// Only translate a partial discard at the very end of the line.
+const partial: Record<string, string> = { 打: gameCodes.打! };
+for (const [i, rank] of syntax.ranks.entries()) {
+  partial["打" + rank] = partial["打" + (i + 1)] = gameCodes.打 + String(i + 1);
 }
-export const hanNames = new RegExp(words(hanCodes), "gu");
-// Translate a partial discard only at the end of the record. Otherwise a
-// fragment could turn an invalid command into a legal move.
-const partial: Record<string, string> = syntax.discardPrefixes;
-const boardNames = new RegExp(words(boardCodes) + "|(?:" + words(partial) + ")$", "gu");
+const boardNames = new RegExp(
+  movePattern +
+    "|" +
+    choices(Object.keys(boardCodes)) +
+    "|(?:" +
+    choices(Object.keys(partial)) +
+    ")$",
+  "giu",
+);
+function latinMove(word: string) {
+  const parsed = readMove(word);
+  return parsed ? parsed.code : (boardCodes[word] ?? partial[word]);
+}
 
 // Chrome splits 一萬3s and 開枱[HK] into separate shaping runs. Translate
 // only the display, keeping the original text and its selection for editing.
@@ -71,13 +80,13 @@ export function rackText(raw: string, caret: number, board = false) {
   let end = 0;
   let cursor = caret;
   if (/[a-z]/i.test(raw)) {
-    const codes = board ? boardCodes : hanCodes;
     for (const match of raw.matchAll(board ? boardNames : hanNames)) {
+      if (board && !/\p{Script=Han}/u.test(match[0])) continue;
       const index = match.index;
       text += raw.slice(end, index);
       const start = text.length;
       if (text && !/\s$/.test(text)) text += " ";
-      text += codes[match[0]] ?? partial[match[0]];
+      text += board ? latinMove(match[0]) : hanCodes[match[0]];
       end = index + match[0].length;
       if (end < raw.length && !/\s/.test(raw[end]!) && raw[end] !== "[") text += " ";
       spans.push({ start, stop: text.length, index, end });
@@ -112,9 +121,7 @@ export const handMove = new RegExp(
   "i",
 );
 const latinOpening = new RegExp(syntax.play.join("|"));
-const opener = `(?:${latinOpening.source}) ?|${syntax.deals.join("|")}`;
-const deal = new RegExp(`^(?:${opener})` + /\[([^[\]]+)\]/.source);
-const unsupported = /[^ -~]/u;
+const deal = new RegExp("^" + dealPattern);
 
 export function unsupportedSeed(raw: string) {
   return raw.replace(rulePrefix, "").match(deal)?.[1]?.match(unsupported)?.[0];
@@ -145,21 +152,23 @@ export function newDeal(latin: boolean, seed = String(Math.floor(Math.random() *
   return `${latin ? syntax.play[0] : syntax.deals[0]}[${seed}]`;
 }
 
-const pending = [false, true].map((latin) => {
-  const key = (han: string) => (latin ? code(han, true) : han);
-  const suits = tiles.slice(0, 27).map(key);
-  const singles = ["打", "暗槓", "加槓"].map(key).join("|");
-  return new RegExp(`(?:${singles}|${key("上")}(?:${suits.join("|")}){0,2})$`, "i");
-});
-
-export function needsTile(raw: string, latin: boolean) {
-  return pending[Number(latin)]!.test(raw);
+// Consume complete moves first. The c in x1c belongs to 一萬 and
+// must never prompt for the first tile of a new chow.
+const required = syntax.tileMoves.filter((name) => !syntax.actions.includes(name));
+const unfinished =
+  choices(required.flatMap(verbKeys)) + `|(?:${choices(verbKeys(syntax.chow))})${tilePattern}{0,2}`;
+const pending = new RegExp(`${commandPattern}|(${unfinished})$`, "gi");
+export function needsTile(raw: string) {
+  const moves = raw.slice(gameOpening(raw).length).replace(/\s/g, "");
+  return !!Array.from(moves.matchAll(pending)).at(-1)?.[1];
 }
 
 // Match the font's longest commands first, including unspaced records.
 // Remove only sorts still on the stack. Removing a cancelled sort would
 // redirect its undo to a real move.
-const gameCommand = new RegExp(words(gameAliases) + "|" + englishMoves, "gi");
+const gameCommand = new RegExp(commandPattern, "gi");
+const undo = actions.find(([name]) => name === "返去")!;
+const sort = actions.find(([name]) => name === syntax.handSort[0])!;
 export function withoutSort(raw: string, board: boolean) {
   if (!board) return raw.replace(handSort, "");
   // GameSpace drops spaces before tokenizing. Map each command boundary
@@ -171,11 +180,11 @@ export function withoutSort(raw: string, board: boolean) {
   for (const char of log.matchAll(/\S/g)) offsets.push(start + char.index + 1);
   const stack: RegExpMatchArray[] = [];
   for (const match of log.replace(/\s/g, "").matchAll(gameCommand)) {
-    if (syntax.undo.includes(match[0].toLowerCase())) stack.pop();
+    if (undo.includes(match[0].toLowerCase())) stack.pop();
     else stack.push(match);
   }
   for (const command of stack.toReversed()) {
-    if (syntax.sort.includes(command[0].toLowerCase())) {
+    if (sort.includes(command[0].toLowerCase())) {
       raw =
         raw.slice(0, offsets[command.index!]) +
         raw.slice(offsets[command.index! + command[0].length]);

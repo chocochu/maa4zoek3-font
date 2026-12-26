@@ -3,6 +3,7 @@ import { useLayoutEffect, useRef, useState } from "preact/hooks";
 import { m } from "../../.cache/paraglide/messages";
 import type { Locale } from "../../.cache/paraglide/runtime";
 import { Guides } from "./Guides.tsx";
+import { KeyText } from "./Keybind.tsx";
 import { Playground } from "./Playground.tsx";
 import { Language, useLanguage } from "./language.ts";
 import { displayText, fontClass, demos, type Example } from "./specimen.ts";
@@ -180,7 +181,9 @@ function Styles({ onPlay }: Play) {
               <div class={fontClass(style)}>{displayText(record, true)}</div>
             </div>
             <div class="sample-actions">
-              <code>{record}</code>
+              <code>
+                <KeyText text={record} context={style === "Regular" ? "hand" : "game"} />
+              </code>
               <PlayLink record={record} style={style} onPlay={onPlay}>
                 {action} ↑
               </PlayLink>

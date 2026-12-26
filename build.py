@@ -3,7 +3,7 @@
 from argparse import ArgumentParser
 from pathlib import Path
 
-from maa4zoek3 import FAMILY, ROOT, compiler, styles, table, tiles, wall
+from maa4zoek3 import FAMILY, ROOT, compiler, styles, table, tiles, vocabulary, wall
 
 
 def demos_current():
@@ -39,7 +39,7 @@ def main():
         return
     tiles.build()
     if not (args.demos_only or args.ensure_demos):
-        tiles.write_vocabulary()
+        vocabulary.write_vocabulary()
         font = compiler.build()
         styles.apply(font)
         output = ROOT / "fonts"

@@ -1,20 +1,18 @@
 import { expect, test } from "bun:test";
 import { demos, displayText } from "./specimen.ts";
 import {
-  code,
   gameOpening,
   isGame,
   latinInput,
   unsupportedSeed,
-  move,
   needsTile,
   newDeal,
   rackText,
   requestScore,
   sortHand,
-  tiles,
   withoutSort,
 } from "./rack.ts";
+import { code, move, tiles } from "./inputs.ts";
 
 test("only bracketed seeds start a game", () => {
   for (const text of [
@@ -81,10 +79,13 @@ test("a cancelled sort must keep its undo", () => {
 });
 
 test("finish partially typed game commands in either language", () => {
-  for (const cmd of ["x", "ck", "c3m1m"]) expect(needsTile("play[205854] " + cmd, true)).toBe(true);
-  expect(needsTile("開枱[205854]上三萬一萬", false)).toBe(true);
-  expect(needsTile("開枱[205854]上三萬一萬二萬", false)).toBe(false);
-  expect(needsTile("play[205854] x1m", true)).toBe(false);
+  for (const cmd of ["x", "ck", "c3m1m"]) expect(needsTile("play[205854] " + cmd)).toBe(true);
+  expect(needsTile("開枱[205854]上三萬一萬")).toBe(true);
+  expect(needsTile("開枱[205854]上三萬一萬二萬")).toBe(false);
+  for (const command of ["x1m", "x1c", "c4c2w30k", "上4萬二萬3c", "ck1c"]) {
+    expect(needsTile("play[205854] d " + command)).toBe(false);
+  }
+  expect(needsTile("play[HK] d x1c c4c 20k")).toBe(true);
 });
 
 test("mixed input keeps the source selection for an expanded tile", () => {
@@ -106,7 +107,10 @@ test("mixed games shape in one script without rewriting the seed", () => {
   expect(rackText("開枱[HK]摸打", 0, true).text).toBe("play[HK] d x");
   expect(rackText("開枱[HK]摸打一", 0, true).text).toBe("play[HK] d x1");
   expect(rackText("開枱[HK]摸打1萬", 0, true).text).toBe("play[HK] d x1m");
-  expect(rackText("開枱[HK]摸打1m", 0, true).text).not.toBe("play[HK] d x1m");
+  expect(rackText("開枱[HK]摸打1m", 0, true).text).toBe("play[HK] d x1m");
+  expect(rackText("開枱[HK]摸打3k", 0, true).text).not.toBe("play[HK] d x3m");
+  expect(rackText("play[HK]暗槓2餅", 0, true).text).toBe("play[HK] ck2p");
+  expect(rackText("開枱[HK]上4c30k二萬", 0, true).text).toBe("play[HK] c4m3m2m");
   expect(rackText("開枱[852]摸", 0, true).text).toBe("開枱[852]摸");
 });
 

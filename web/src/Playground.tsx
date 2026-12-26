@@ -14,9 +14,8 @@ import {
   withoutSort,
   unsupportedSeed,
   append,
-  move,
-  code,
 } from "./rack.ts";
+import { move, code } from "./inputs.ts";
 import { Keyboard } from "./Keyboard.tsx";
 import { field, useEditor } from "./useEditor.ts";
 

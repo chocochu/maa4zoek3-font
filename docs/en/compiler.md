@@ -13,6 +13,7 @@ The [seed lookups](../../maa4zoek3/runtime/seeds.py) scan backwards from `]` and
 | Glyph | Meaning |
 | --- | --- |
 | `digit0_6`, `digit1_4`, `digit2_6` | First three digits of the internal shuffle key `646070` for seed `205854` |
+| `keyTile25` | 八索. `GameTiles` reads `八條`, `8索`, `8s` and `8b` as the same tile using the [shared vocabulary](../../maa4zoek3/vocabulary.py). `Read` combines it with the preceding verb. |
 | `Ldodraw`, `Ldoplay0` | Draw, then discard 一萬. Tiles run from 0 to 33 in 萬、筒、索、番 order. |
 | `wallSlot52`, `progress1` | The first position after the deal, and one draw spent |
 | `held0_0`, `thrown1_22` | East holds 一萬, South discarded 五索. Seats 0–3 run East to North. |

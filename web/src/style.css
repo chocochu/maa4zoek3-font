@@ -770,6 +770,123 @@ details a {
 article li + li {
   margin-top: 8px;
 }
+span.keybind {
+  cursor: help;
+  text-decoration: underline dotted #00624a77;
+  text-underline-offset: 0.2em;
+  border-radius: 2px;
+}
+:is(code, .install-tiles, td strong, summary) .keybind {
+  text-decoration: none;
+}
+span.keybind:is(:hover, :focus-visible, [aria-describedby]) {
+  color: var(--accent);
+  background: #f3ddaa85;
+}
+:is(.install-tiles, td strong) .keybind:is(:hover, :focus-visible, [aria-describedby]) {
+  background: none;
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+#keybind-tooltip {
+  position: fixed;
+  z-index: 10;
+  inset: 0 auto auto 0;
+  width: max-content;
+  max-width: min(380px, 100vw - 24px);
+  overflow: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  padding: 13px 15px 15px;
+  border-radius: 11px;
+  background: var(--ink);
+  color: var(--paper);
+  box-shadow:
+    0 6px 24px #0c292b30,
+    0 2px 5px #0c292b29;
+  font-size: 14px;
+  line-height: 1.4;
+}
+.key-heading,
+.key-list {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+}
+.key-heading {
+  gap: 10px;
+  padding-bottom: 10px;
+  border-bottom: 1px solid #faf6e936;
+  margin-bottom: 11px;
+}
+.key-heading .maa4zoek3 {
+  font-size: min(37px, 10vw);
+  filter: drop-shadow(0 2px 1px #001e1466);
+}
+.key-heading strong {
+  font-size: min(18px, 5vw);
+}
+.key-heading > kbd,
+.key-heading span:last-child,
+.key-row > span {
+  color: var(--gold);
+  font-weight: 500;
+  font-size: 13px;
+}
+.key-heading > kbd,
+.key-heading span:last-child {
+  margin-left: auto;
+}
+.key-rows {
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr);
+  gap: 9px 14px;
+  align-items: baseline;
+}
+.key-row {
+  display: contents;
+}
+.key-list {
+  flex-wrap: wrap;
+}
+#keybind-tooltip kbd {
+  font:
+    13px/1.4 ui-monospace,
+    monospace;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.key-list kbd {
+  padding: 3px 6px;
+  border-radius: 4px;
+  background: #faf6e916;
+  box-shadow: inset 0 -1px #faf6e92b;
+}
+.key-note {
+  font-size: 13px;
+  color: var(--gold);
+  margin-top: 10px;
+}
+.key-names {
+  margin-top: 5px;
+  display: grid;
+  grid-template-columns: repeat(3, auto);
+  gap: 4px 10px;
+}
+@media (max-width: 390px) {
+  #keybind-tooltip {
+    padding: 10px 11px;
+  }
+  #keybind-tooltip kbd {
+    font-size: 12px;
+  }
+  .key-names {
+    gap: 4px;
+  }
+  #keybind-tooltip .key-names kbd {
+    font-size: min(12px, 3.4vw);
+  }
+}
 .guide-figure {
   margin: 22px 0 26px;
   text-align: center;

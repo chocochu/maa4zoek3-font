@@ -38,12 +38,12 @@ Put the **incoming tile first**. For a chow, the two tiles from your hand can go
 
 | Command | English | What happens |
 | --- | --- | --- |
-| 上三萬一萬二萬 | `chow 3m 1m 2m` | Claim 三萬 from the left for a run in one suit, then discard. |
-| 碰中 | `pung red` | Add a discard to two matching tiles, then discard. |
-| 槓東 | `kong east` | Claim a fourth copy, then draw a replacement. |
-| 暗槓東 | `concealed kong east` | Declare four loose copies on your turn, then draw a replacement. |
-| 加槓東 | `add kong east` | Add a loose 東 to your exposed 東 triplet, then draw a replacement. |
-| 食七萬 | `claim 7m` | Finish on another player’s discard. Use `摸七萬` or `draw 7m` for self-draw. |
+| `上三萬一萬二萬` | `chow 3m 1m 2m` | Claim 三萬 from the left for a run in one suit, then discard. |
+| `碰中` | `pung red` | Add a discard to two matching tiles, then discard. |
+| `槓東` | `kong east` | Claim a fourth copy, then draw a replacement. |
+| `暗槓東` | `concealed kong east` | Declare four loose copies on your turn, then draw a replacement. |
+| `加槓東` | `add kong east` | Add a loose 東 to your exposed 東 triplet, then draw a replacement. |
+| `食七萬` | `claim 7m` | Finish on another player’s discard. Use `摸七萬` or `draw 7m` for self-draw. |
 
 ## Counting 番
 

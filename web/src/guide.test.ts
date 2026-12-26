@@ -1,6 +1,7 @@
 import { expect, test } from "bun:test";
 import { guide, guidePages } from "../content.ts";
 import { isGame } from "./rack.ts";
+import { keyParts } from "./keybinds.ts";
 import { demos } from "./specimen.ts";
 
 async function readGuide(path: string) {
@@ -12,6 +13,9 @@ async function readGuide(path: string) {
   for (const { style, examples } of figures) {
     for (const { record } of examples) {
       expect(isGame(record)).toBe(style === "wide");
+      const parts = keyParts(record, style === "wide" ? "game" : "hand");
+      expect(parts.map((part) => part.text).join("")).toBe(record);
+      expect(parts.filter((part) => !part.key && part.text.trim())).toEqual([]);
     }
   }
   return {

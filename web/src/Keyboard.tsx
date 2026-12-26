@@ -1,7 +1,9 @@
 import { m } from "../../.cache/paraglide/messages";
 import { useLanguage } from "./language.ts";
 import { useLayoutEffect, useState } from "preact/hooks";
-import { code, move, tiles, needsTile } from "./rack.ts";
+import { needsTile } from "./rack.ts";
+import { code, move, tiles } from "./inputs.ts";
+import { syntax } from "./tiles.ts";
 
 const gameKeys = ["摸", "過", "上", "碰", "槓", "食糊", "睇牌", "返去", "埋單"] as const;
 const handKeys = ["摸", "打", "上", "碰", "槓", "暗槓", "加槓", "食"] as const;
@@ -40,11 +42,10 @@ export function Keyboard({
     返去: m.undo({}, options),
     埋單: m.settle({}, options),
   };
-  const needsSeat = (key: Action | null) =>
-    board && (key === "碰" || key === "槓" || key === "食糊");
+  const needsSeat = (key: Action | null) => board && key !== null && syntax.claims.includes(key);
   const seatChoice = needsSeat(action);
   // A tile can also finish a command started on a physical keyboard.
-  const completing = board && needsTile(raw.trimEnd(), latin);
+  const completing = board && needsTile(raw);
   function cancel() {
     setAction(null);
     setRun([]);
@@ -71,7 +72,7 @@ export function Keyboard({
   }
   function choose(command: Action) {
     // The key itself is always Cantonese, even in an English record.
-    if (board && !needsSeat(command) && !needsTile(command, false)) {
+    if (board && !needsSeat(command) && !needsTile(command)) {
       commit(command);
       return;
     }
