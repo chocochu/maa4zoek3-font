@@ -1,2 +1,14 @@
 .cache/
+.venv/
 __pycache__/
+*.py[cod]
+.ruff_cache/
+.DS_Store
+
+# Personal games, including saves from the old project layout.
+/textedit/*.rtf
+/Shuffled*.rtf
+
+/dist/
+
+node_modules/

@@ -1,0 +1,728 @@
+<!doctype html>
+<html lang="en">
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>牌譜重溫 · maa4zoek3</title>
+  <style>
+    @font-face {
+      font-family: maa4zoek3;
+      src: url(../fonts/maa4zoek3.woff2) format("woff2");
+    }
+    * {
+      box-sizing: border-box;
+    }
+    body {
+      margin: 0;
+      color: var(--foreground, #17372e);
+      font:
+        15px/1.5 var(--font-sans, system-ui),
+        sans-serif;
+    }
+    main {
+      max-width: 960px;
+      margin: auto;
+      container-type: inline-size;
+    }
+    button,
+    select,
+    input,
+    textarea {
+      font: inherit;
+      color: inherit;
+    }
+    button,
+    select {
+      cursor: pointer;
+      border: 1px solid #e8cd8d77;
+      border-radius: 6px;
+      background: transparent;
+      min-height: 36px;
+      padding: 5px 12px;
+    }
+    button:disabled {
+      opacity: 0.4;
+      cursor: default;
+    }
+    button:enabled:hover,
+    select:hover {
+      background: #efd59325;
+    }
+    :focus-visible {
+      outline: 2px solid #df9c37;
+      outline-offset: 3px;
+    }
+    section {
+      padding: clamp(16px, 3.6cqw, 34px);
+      color: #fff7db;
+      background: radial-gradient(ellipse at 47% 34%, #13705a, #044536 78%, #033d30);
+      border-radius: var(--radius, 12px);
+      box-shadow: inset 0 0 28px #00261e40;
+    }
+    header,
+    .row,
+    .bar,
+    .controls,
+    .meta {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    header,
+    .bar,
+    .meta {
+      justify-content: space-between;
+    }
+    h1 {
+      margin: 0;
+      font:
+        600 clamp(24px, 4.9cqw, 42px)/1.3 "Songti TC",
+        serif;
+      letter-spacing: 0.08em;
+    }
+    select {
+      max-width: 58%;
+      background: #053f34;
+      color: #ffe3a3;
+      font-size: 14px;
+    }
+    .ink {
+      font: normal 34px/1.15 maa4zoek3;
+      white-space: nowrap;
+      letter-spacing: normal;
+      filter: drop-shadow(0 3px 2px #00291c80);
+    }
+    #melds {
+      display: block;
+      font-size: min(9.5cqw, 84px);
+      font-feature-settings: "ss03";
+      margin: 12px auto 0;
+      text-align: center;
+    }
+    #melds.few {
+      font-size: min(13cqw, 84px);
+    }
+    #melds:empty,
+    #patterns:empty {
+      display: none;
+    }
+    #patterns {
+      display: block;
+      width: max-content;
+      font-size: min(11.8cqw, 74px);
+      font-feature-settings: "ss05";
+      margin-top: 6px;
+    }
+    #rack {
+      font-feature-settings: "ss04";
+      display: block;
+      text-align: center;
+      font-size: 8.1cqw;
+      min-height: 1.15em;
+      overflow-x: auto;
+      padding: 0.05em 0 0.08em;
+      scrollbar-width: thin;
+    }
+    #rack:empty::before {
+      content: "等緊你開局…";
+      font:
+        18px "Songti TC",
+        serif;
+    }
+    .shelf {
+      margin: 4cqw 0 15px;
+      border-bottom: 10px solid transparent;
+      border-image: linear-gradient(#e5b171, #8c461e 35%, #5a2810 85%, #39160b) 10;
+      filter: drop-shadow(0 4px 4px #002e24);
+    }
+    #discards {
+      font-size: 29px;
+      overflow-x: auto;
+      padding: 3px 0;
+      flex: 1;
+    }
+    #discards:empty::after {
+      content: "—";
+      font: 15px sans-serif;
+    }
+    .row {
+      color: #d6e7d8;
+      font-size: 13px;
+      min-height: 40px;
+    }
+    #last {
+      font-size: 16px;
+      font-weight: 550;
+      color: #ffe2a1;
+    }
+    #status {
+      font-size: 14px;
+    }
+    #random {
+      font-size: 13px;
+      border: none;
+      padding: 0 3px;
+      text-decoration: underline;
+      text-underline-offset: 4px;
+      white-space: nowrap;
+      min-height: 25px;
+    }
+    #choices {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 2px;
+      align-items: center;
+    }
+    #choices button {
+      font-size: min(4.65cqw, 49px);
+      padding: 2px;
+      border: 0;
+      transition: transform 0.12s;
+    }
+    #choices button:hover {
+      transform: translateY(-3px);
+    }
+    #analysis {
+      border-top: 1px solid #c7b87a66;
+      padding-top: 12px;
+      margin-top: 10px;
+      min-height: 100px;
+    }
+    #callMenu {
+      margin-top: 8px;
+      font-size: 14px;
+      color: #ffe4a6;
+    }
+    summary {
+      cursor: pointer;
+    }
+    #offers {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-top: 6px;
+    }
+    #offers button {
+      font-size: 14px;
+      padding: 4px 9px;
+    }
+    .controls {
+      margin-top: 12px;
+    }
+    #play {
+      background: #ffe2a1;
+      color: #093c32;
+      font-weight: 650;
+      min-width: 86px;
+    }
+    #play:hover {
+      background: #fff2c4;
+    }
+    #slider {
+      accent-color: #f3d48c;
+      min-width: 38px;
+      flex: 1;
+      cursor: pointer;
+    }
+    #position {
+      font: 14px var(--font-mono, monospace);
+      white-space: nowrap;
+    }
+    .meta {
+      margin: 14px 0 6px;
+      font-size: 14px;
+    }
+    label {
+      font-weight: 600;
+    }
+    .meta button {
+      border: 0;
+      padding: 0 3px;
+      min-height: 27px;
+      text-decoration: underline;
+      text-underline-offset: 4px;
+    }
+    textarea {
+      display: block;
+      width: 100%;
+      resize: vertical;
+      border: 1px solid var(--border, #95a69a);
+      background: var(--card, #fffdf4);
+      color: var(--card-foreground, #17372e);
+      border-radius: var(--radius, 7px);
+      padding: 11px 14px;
+      min-height: 78px;
+      font: 16px/1.65 var(--font-mono, monospace);
+    }
+    footer {
+      font-size: 13px;
+      margin: 9px 0;
+      color: var(--muted-foreground, #416052);
+    }
+    footer details {
+      margin-top: 8px;
+      line-height: 1.65;
+    }
+    footer summary {
+      font-weight: 600;
+    }
+    #measure {
+      font: normal 100px maa4zoek3;
+      font-feature-settings: "ss02";
+      position: fixed;
+      visibility: hidden;
+      left: -5000px;
+      top: 0;
+      white-space: nowrap;
+      letter-spacing: normal;
+    }
+    #measure span {
+      display: block;
+      width: max-content;
+    }
+    @container (max-width:550px) {
+      #rack {
+        font-feature-settings: "ss01", "ss04";
+        font-size: 14.7cqw;
+        padding-top: 1.22em;
+        min-height: 2.47em;
+      }
+      #rack.short {
+        padding-top: 0.05em;
+        min-height: 1.25em;
+        font-size: 13.2cqw;
+      }
+      #choices button {
+        font-size: 11cqw;
+        padding: 1px;
+      }
+      #analysis {
+        min-height: 136px;
+      }
+      .controls {
+        gap: 6px;
+      }
+      .controls button {
+        padding: 5px 8px;
+      }
+      #play {
+        min-width: 68px;
+        font-size: 14px;
+      }
+      #position {
+        font-size: 12px;
+      }
+      select {
+        padding: 5px;
+        font-size: 13px;
+      }
+      header {
+        gap: 5px;
+      }
+      #last {
+        font-size: 14px;
+      }
+      #status {
+        font-size: 13px;
+      }
+      textarea {
+        min-height: 110px;
+      }
+    }
+  </style>
+  <main>
+    <section>
+      <header>
+        <h1 lang="zh-HK">牌譜重溫</h1>
+        <select id="example" aria-label="Example record">
+          <option data-wait>十三幺 · Thirteen Orphans</option>
+          <option data-wait>九蓮寶燈 · Nine Gates</option>
+          <option data-wait>大三元 · Big Three Dragons</option>
+          <option data-wait>大四喜 · Big Four Winds</option>
+          <option data-wait>自摸 · English record</option>
+          <option selected>上碰槓 · All three calls</option>
+          <option>清一色 · All runs</option>
+          <option>清一色 · All triplets</option>
+          <option>暗槓 · Concealed kong</option>
+          <option>加槓 · Added kong</option>
+          <option>十八羅漢 · Four kongs</option>
+          <option>食糊 · Win by discard</option>
+          <option disabled>Your record</option>
+        </select>
+      </header>
+      <output id="melds" class="ink" lang="zh-HK" aria-label="Declared sets"></output>
+      <div class="shelf"><output class="ink" id="rack" lang="zh-HK"></output></div>
+      <div class="row">
+        Discards <span class="ink" id="discards" lang="zh-HK"></span><span id="last"></span>
+      </div>
+      <div id="analysis">
+        <div class="bar">
+          <span id="status" role="status">Loading 麻雀體…</span
+          ><button id="random" hidden>Draw blind</button>
+        </div>
+        <div id="choices"></div>
+        <output id="patterns" class="ink" lang="zh-HK" aria-label="Hand patterns and faan total"></output>
+        <details id="callMenu" hidden>
+          <summary id="callLabel"></summary>
+          <div id="offers"></div>
+        </details>
+      </div>
+      <div class="controls">
+        <button id="play">Replay</button><button id="prev" aria-label="Previous move">←</button>
+        <input type="range" id="slider" value="0" min="0" max="0" aria-label="Move" />
+        <button id="next" aria-label="Next move">→</button><span id="position"></span>
+      </div>
+    </section>
+    <div class="meta">
+      <label for="record">Edit record</label><button id="trial" hidden>Back to record</button
+      ><button id="copy">Copy text</button>
+    </div>
+    <textarea
+      id="record"
+      spellcheck="false"
+      autocapitalize="off"
+      aria-describedby="help"
+      rows="2"
+    ></textarea>
+    <footer id="help">
+      With 13 tiles, draw or claim. For <b>上三萬一萬二萬</b>, the first tile comes from your left.
+      Discard after 上 or 碰. Draw a replacement after 槓, 暗槓 or 加槓. Use 食 to win on a discard. Up
+      to <span id="limit"></span> discards.
+      <details>
+        <summary>點計番？ · How scoring works</summary>
+        The gold seal shows the total, from 0 to 13番. In the opening example,
+        混一色 (3) + 紅中 (1) + 槓上自摸 (2, including 自摸) gives 6番.
+        Fixed hands keep their value even when other patterns appear.
+        Seat and round winds, flowers and wall bonuses are outside this record.
+      </details>
+    </footer>
+  </main>
+  <div id="measure" aria-hidden="true"></div>
+  <script src="tiles.js"></script>
+  <script>
+    const $ = (id) => document.getElementById(id);
+    const samples = [
+      "一萬九萬一筒九筒一索九索東南西北中二萬五筒七索 打二萬摸發 打五筒摸三筒 打三筒摸白 打七索摸東",
+      "一萬一萬一萬二萬三萬四萬六萬七萬九萬九萬東西北白 打東摸五萬 打西摸八萬 打北摸發 打發摸九萬 打白摸六萬",
+      "一萬二萬三萬東中中發發白白四索五筒南西 打南摸發 打四索摸白 打五筒摸中 打西摸東",
+      "東東南南西西西北北中中三索五筒六萬 打三索摸東 打五筒摸南 打六萬摸北",
+      "10k 2m 3m 4p 5p 6p 2s 3s 9s red red red green green discard 9s draw north discard north draw 4s",
+      "一萬二萬四萬五萬六萬七萬中中東東東五筒九索 上三萬一萬二萬打九索 碰中打五筒 槓東摸七萬",
+      "二萬三萬四萬五萬六萬七萬八萬九萬三萬四萬五萬六萬東 上一萬二萬三萬打東摸六萬",
+      "一萬一萬三萬三萬三萬五萬五萬五萬七萬七萬七萬九萬東 碰一萬打東摸九萬",
+      "一萬二萬三萬四萬五萬六萬七萬八萬九萬東中中中 摸中暗槓中摸東",
+      "一萬二萬三萬四萬五萬六萬七萬八萬九萬東東中中 碰中打東摸中加槓中摸東",
+      "一萬一萬一萬九萬九萬九萬東東東發發發中 槓一萬摸北打北 槓九萬摸北打北 槓東摸北打北 槓發摸中",
+      "一萬一萬一萬三萬三萬三萬五萬五萬五萬七萬七萬九萬九萬 食七萬",
+    ];
+    $("limit").textContent = maxDiscards;
+    const tiles = Object.keys(tileCodes).slice(0, 34);
+    const chinese = Object.fromEntries(tiles.map((t) => [tileCodes[t], t]));
+    const words = { ...englishTiles };
+    for (const [name, code] of Object.entries(tileCodes)) {
+      words[name] = chinese[code] || name;
+      if (!chinese[code]) words[code] = name;
+    }
+    const token = new RegExp(
+      Object.keys(words)
+        .sort((a, b) => b.length - a.length)
+        .join("|"),
+      "iy",
+    );
+    const custom = $("example").options[samples.length];
+    let frames = [],
+      problem = "",
+      timer,
+      unit = 1,
+      original;
+    function widths(lines) {
+      const nodes = lines.map((text) => {
+        const span = document.createElement("span");
+        span.textContent = text;
+        return span;
+      });
+      $("measure").replaceChildren(...nodes);
+      return nodes.map((node) => node.getBoundingClientRect().width / unit);
+    }
+    // The page indexes the commands and counts exposed copies. Every rack,
+    // including a hypothetical draw, is a prefix of the original moves.
+    function parse(input) {
+      const tokens = [];
+      const source = input.trim().replace(/\s+/g, " ");
+      for (let i = 0; i < source.length;) {
+        if (source[i] === " ") {
+          i++;
+          continue;
+        }
+        token.lastIndex = i;
+        const match = token.exec(source);
+        const value = match && (words[match[0]] ?? words[match[0].toLowerCase()]);
+        if (!value) {
+          problem = "Unknown tile or move near “" + source.slice(i, i + 9) + "”.";
+          break;
+        }
+        tokens.push(value);
+        i = token.lastIndex;
+      }
+      const first = tokens.findIndex((t) => !tiles.includes(t));
+      const start = first < 0 ? tokens.length : first;
+      if (start !== 13 && start !== 14) {
+        problem = problem || "Start with 13 or 14 tiles. You have " + start + ".";
+        return;
+      }
+      const seen = [];
+      function add(t) {
+        if (seen.filter((x) => x === t).length === 4) {
+          problem = "A fifth copy of " + t + " is impossible.";
+          return false;
+        }
+        seen.push(t);
+        return true;
+      }
+      for (const t of tokens.slice(0, start)) if (!add(t)) return;
+      let draw = start === 13,
+        groups = 0,
+        replacement = false,
+        afterClaim = false;
+      const river = [];
+      function save(n, label) {
+        frames.push({
+          line: tokens.slice(0, n).join(""),
+          label,
+          draw,
+          cuts: river.length,
+          groups,
+          replacement,
+          afterClaim,
+          river: river.join(""),
+          seen: [...seen],
+        });
+      }
+      save(start, "起手 · Deal");
+      for (let i = start; i < tokens.length;) {
+        const op = tokens[i++];
+        const allowed = replacement
+          ? ["摸"]
+          : draw
+            ? ["摸", "食", "上", "碰", "槓"]
+            : afterClaim
+              ? ["打"]
+              : ["打", "暗槓", "加槓"];
+        if (!allowed.includes(op)) {
+          problem = "Expected " + allowed.join(" / ") + " here.";
+          break;
+        }
+        const n = op === "上" ? 3 : 1;
+        const args = tokens.slice(i, i + n);
+        if (args.length !== n || !args.every((t) => tiles.includes(t))) {
+          problem =
+            problem ||
+            (op === "上"
+              ? "Type the claimed tile, then your two tiles."
+              : "Add one tile after " + op + ".");
+          break;
+        }
+        i += n;
+        const t = args[0];
+        if (draw && !add(t)) break;
+        if (op === "打") {
+          if (river.length === maxDiscards) {
+            problem = "This record has reached the discard limit.";
+            break;
+          }
+          river.push(t);
+        }
+        if (["上", "碰", "槓", "暗槓"].includes(op)) groups++;
+        replacement = op.endsWith("槓");
+        afterClaim = op === "碰" || op === "上";
+        draw = op === "打" || replacement;
+        save(i, op + args.join(""));
+        if (op === "食" && i !== tokens.length) {
+          problem = "A claim to win ends the record.";
+          break;
+        }
+      }
+      const sizes = widths(frames.map((f) => f.line));
+      for (const [i, f] of frames.entries()) {
+        f.win = !f.draw && Math.abs(sizes[i] - 15) < 0.05;
+        if (!f.win && Math.abs(sizes[i] - (f.draw ? 13 : 14)) > 0.05) {
+          problem = "Move " + i + " · " + f.label + " cannot be played from this hand.";
+          frames.length = i;
+          break;
+        }
+      }
+    }
+    // Starting a variation leaves the source text and its playhead recoverable.
+    function branch(i, action) {
+      original ??= { text: $("record").value, index: $("example").selectedIndex, i };
+      $("record").value = frames[i].line + action;
+      custom.selected = true;
+      read();
+    }
+    function show(i) {
+      const f = frames[i];
+      $("slider").value = i;
+      $("position").textContent = i + " / " + Math.max(0, frames.length - 1);
+      $("prev").disabled = i === 0;
+      $("next").disabled = i >= frames.length - 1;
+      $("play").disabled = frames.length < 2;
+      $("trial").hidden = !original;
+      $("random").hidden = true;
+      $("rack").textContent = f?.line || "";
+      $("rack").classList.toggle("short", f?.groups >= 2);
+      $("melds").textContent = f?.groups ? f.line : "";
+      $("melds").classList.toggle("few", f?.groups <= 3);
+      $("patterns").textContent = f?.win ? f.line : "";
+      $("callMenu").hidden = true;
+      $("callMenu").open = false;
+      $("offers").replaceChildren();
+      $("discards").textContent = f?.river || "";
+      $("discards").scrollLeft = $("discards").scrollWidth;
+      $("last").textContent = f?.label || "";
+      $("choices").replaceChildren();
+      if (problem && i >= frames.length - 1) {
+        $("status").textContent = problem;
+        return;
+      }
+      if (!f) return;
+      if (f.win) {
+        $("status").textContent = "牌型與番數 · Hand and score";
+        return;
+      }
+      if (!f.draw && f.cuts >= maxDiscards) {
+        $("status").textContent = "End of record · discard limit reached.";
+        return;
+      }
+      // A legal discard leaves 13 tile advances. A winning draw leaves 15.
+      const op = f.draw ? "摸" : "打";
+      const wall = f.draw
+        ? tiles.flatMap((t) => Array(4 - f.seen.filter((x) => x === t).length).fill(t))
+        : [];
+      const candidates = [...new Set(f.draw ? wall : f.seen)];
+      const sizes = widths(candidates.map((t) => f.line + op + t));
+      const choices = candidates.filter((_, j) => Math.abs(sizes[j] - (f.draw ? 15 : 13)) < 0.05);
+      if (f.draw) {
+        $("status").textContent = choices.length
+          ? choices.length + " winning " + (choices.length === 1 ? "draw" : "draws") + " · tap to try"
+          : "No winning draw yet.";
+        if (f.replacement) $("status").textContent = "補牌 · " + $("status").textContent;
+        $("random").hidden = false;
+        $("random").onclick = () => branch(i, "摸" + wall[Math.floor(Math.random() * wall.length)]);
+      } else {
+        $("status").textContent = "打邊隻？ Pick a discard to play from here.";
+      }
+      if (!f.replacement && !f.afterClaim) {
+        $("callMenu").hidden = false;
+        $("callLabel").textContent = f.draw
+          ? "上 · 碰 · 槓 · 食   /   Try a claim"
+          : "暗槓 · 加槓   /   Declare a kong";
+        $("callMenu").ontoggle = () => {
+          if (!$("callMenu").open) return;
+          stop();
+          // The font checks the ingredients and prevents discarding a locked tile.
+          const options = callOptions.filter(([op, t]) =>
+            f.draw
+              ? ["碰", "上", "槓"].includes(op) && wall.includes(t)
+              : op === "暗槓" || op === "加槓",
+          );
+          if (f.draw) options.unshift(...choices.map((t) => ["食", t]));
+          const widthsAfter = widths(options.map((a) => f.line + a.join("")));
+          const buttons = [];
+          options.forEach((a, j) => {
+            if (Math.abs(widthsAfter[j] - (a[0] === "食" ? 15 : a[0].endsWith("槓") ? 13 : 14)) > 0.05)
+              return;
+            const b = document.createElement("button");
+            b.textContent = a.join(" ");
+            b.onclick = () => branch(i, a.join(""));
+            buttons.push(b);
+          });
+          $("offers").replaceChildren(...buttons);
+          if (!buttons.length) $("offers").textContent = "No legal calls from this rack.";
+        };
+      }
+      for (const tile of choices) {
+        const b = document.createElement("button");
+        b.className = "ink";
+        b.textContent = tile;
+        b.title = (f.draw ? "Draw " : "Discard ") + tile + " · " + tileCodes[tile];
+        b.setAttribute("aria-label", b.title);
+        b.onclick = () => branch(i, op + tile);
+        $("choices").append(b);
+      }
+    }
+    function stop() {
+      clearInterval(timer);
+      timer = null;
+      $("play").textContent = "Replay";
+    }
+    function step(i) {
+      stop();
+      show(Math.min(Math.max(0, i), Math.max(0, frames.length - 1)));
+    }
+    function read(sample = false) {
+      frames = [];
+      problem = "";
+      parse($("record").value);
+      $("slider").max = Math.max(0, frames.length - 1);
+      step(frames.length - (sample ? 2 : 1));
+    }
+    function load() {
+      original = null;
+      const index = $("example").selectedIndex;
+      $("record").value = samples[index];
+      read($("example").selectedOptions[0].hasAttribute("data-wait"));
+    }
+    $("example").onchange = load;
+    $("record").oninput = () => {
+      custom.selected = true;
+      if (!original) {
+        custom.disabled = false;
+        samples[custom.index] = $("record").value;
+      }
+      read();
+    };
+    $("prev").onclick = () => step(+$("slider").value - 1);
+    $("next").onclick = () => step(+$("slider").value + 1);
+    $("slider").oninput = () => step(+$("slider").value);
+    $("trial").onclick = () => {
+      const { text, index, i } = original;
+      original = null;
+      $("example").selectedIndex = index;
+      $("record").value = text;
+      read();
+      step(i);
+    };
+    $("play").onclick = () => {
+      if (timer) {
+        stop();
+        $("play").textContent = "Resume";
+        return;
+      }
+      if ($("play").textContent !== "Resume") show(0);
+      $("play").textContent = "Pause";
+      timer = setInterval(() => {
+        const i = +$("slider").value + 1;
+        show(i);
+        if (i === frames.length - 1) stop();
+      }, 850);
+    };
+    $("copy").onclick = async () => {
+      try {
+        await navigator.clipboard.writeText($("record").value);
+        $("copy").textContent = "Copied";
+      } catch {
+        $("record").select();
+        $("copy").textContent = "Text selected";
+      }
+      setTimeout(() => ($("copy").textContent = "Copy text"), 1600);
+    };
+    async function init() {
+      await document.fonts.load("100px maa4zoek3", "一萬摸打");
+      unit = widths(["一萬"])[0];
+      load();
+      if (!frames.at(-1)?.win) throw Error("Unsupported shaping");
+    }
+    init().catch(
+      () => ($("status").textContent = "Open this page in Chrome with the latest maa4zoek3 font."),
+    );
+  </script>
+</html>

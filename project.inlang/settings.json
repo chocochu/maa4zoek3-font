@@ -1,0 +1,6 @@
+{
+  "baseLocale": "zh-HK",
+  "locales": ["zh-HK", "en"],
+  "modules": ["./node_modules/@inlang/plugin-message-format/dist/index.js"],
+  "plugin.inlang.messageFormat": { "pathPattern": "./web/messages/{locale}.json" }
+}

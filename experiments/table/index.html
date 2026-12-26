@@ -1,0 +1,624 @@
+<!doctype html>
+<html lang="en">
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>四方城 · maa4zoek3 Table</title>
+  <style>
+    @font-face {
+      font-family: Table;
+      src: url(maa4zoek3Table.woff2) format("woff2");
+    }
+    * {
+      box-sizing: border-box;
+    }
+    body {
+      margin: 0;
+      color: var(--foreground, #143b31);
+      background: var(--background, #f8f5e9);
+      font:
+        15px/1.5 var(--font-sans, system-ui),
+        sans-serif;
+    }
+    main {
+      container-type: inline-size;
+      max-width: 1080px;
+      width: 96%;
+      margin: 15px auto;
+    }
+    header,
+    .line,
+    .controls,
+    .seats,
+    .actions,
+    .choice,
+    form {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    header,
+    .line {
+      justify-content: space-between;
+    }
+    header {
+      margin-bottom: 14px;
+    }
+    h1 {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      font:
+        600 clamp(26px, 4cqw, 42px)/1.2 "Songti TC",
+        serif;
+      margin: 0;
+    }
+    h1 small {
+      font: 600 12px/1.2 system-ui;
+      letter-spacing: 0.15em;
+    }
+    button,
+    input,
+    textarea,
+    a {
+      font: inherit;
+      color: inherit;
+      min-width: 0;
+    }
+    button,
+    input,
+    textarea {
+      border-radius: 6px;
+      border: 1px solid var(--border, #b9c6b8);
+      background: transparent;
+    }
+    input,
+    textarea {
+      background: var(--card, #fffefa);
+      color: var(--card-foreground, #143b31);
+    }
+    button {
+      padding: 7px 12px;
+      min-height: 36px;
+      font-size: 14px;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+    button:enabled:hover {
+      background: #c29a5136;
+    }
+    button:disabled {
+      opacity: 0.4;
+      cursor: default;
+    }
+    button.active,
+    button.primary {
+      background: #065746;
+      color: #fff3ce;
+      border-color: #065746;
+    }
+    button.active:enabled:hover,
+    button.primary:enabled:hover {
+      background: #0d705a;
+    }
+    input:focus-visible,
+    button:focus-visible,
+    summary:focus-visible,
+    textarea:focus-visible {
+      outline: 2px solid #d09a36;
+      outline-offset: 2px;
+    }
+    form label {
+      font-size: 13px;
+    }
+    #seed {
+      font:
+        600 16px ui-monospace,
+        monospace;
+      width: 85px;
+      min-height: 36px;
+      padding: 6px;
+      text-align: center;
+      letter-spacing: 1px;
+    }
+    .layout {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) minmax(228px, 29%);
+      gap: clamp(16px, 3cqw, 34px);
+      align-items: start;
+    }
+    .frame {
+      padding: clamp(7px, 1.35cqw, 14px);
+      border-radius: var(--radius, 14px);
+      background: linear-gradient(145deg, #8c4821, #d69b58 33%, #7b411d 72%, #a76434);
+      box-shadow:
+        inset 0 0 0 2px #56290f,
+        inset 0 0 0 4px #ffd08573,
+        0 4px 0 #45250f,
+        0 7px 12px #001f191f;
+    }
+    .felt {
+      background: radial-gradient(ellipse at 52% 44%, #147257, #065141 75%, #064034);
+      border-radius: 6px;
+      box-shadow: inset 0 0 17px #001e1880;
+      padding: 1.4%;
+      position: relative;
+    }
+    .table {
+      position: relative;
+      container-type: inline-size;
+      aspect-ratio: 1;
+    }
+    .font {
+      font: normal 48px/1 Table;
+      white-space: pre;
+      letter-spacing: normal;
+      font-variation-settings:
+        "SEAT" var(--seat),
+        "OPEN" var(--open),
+        "TURN" var(--turn);
+      color: ivory;
+    }
+    #board {
+      position: absolute;
+      width: max-content;
+      left: 0;
+      top: calc(50% - 0.86em);
+      font-size: 9.259259cqw;
+      line-height: 1;
+      filter: drop-shadow(0 0.035em 0.028em #002d22a1);
+      pointer-events: none;
+    }
+    #hit {
+      position: absolute;
+      display: grid;
+      grid-template-columns: repeat(13, 1fr);
+      inset: 91% 10.28% 0;
+      gap: 0;
+    }
+    #hit button {
+      padding: 0;
+      border: 0;
+      min-height: 0;
+      outline-offset: 0;
+    }
+    #hit button:hover,
+    #hit button:focus-visible {
+      box-shadow: 0 0 0 2px #ffcb62;
+      background: #ffe57533;
+      transform: translateY(-2px);
+    }
+    #hit[hidden],
+    [hidden] {
+      display: none !important;
+    }
+    #peek {
+      display: block;
+      font-feature-settings: "ss01";
+      overflow: hidden;
+      width: 0.744em;
+      height: 1.12em;
+      font-size: 45px;
+      line-height: 1.12;
+      filter: drop-shadow(0 2px 1px #00251955);
+      flex: none;
+    }
+    .panel {
+      display: grid;
+      gap: 16px;
+      min-width: 0;
+      font-size: 14px;
+    }
+    .block {
+      display: grid;
+      gap: 9px;
+      border-bottom: 1px solid var(--border, #bbc5b5);
+      padding-bottom: 16px;
+      min-width: 0;
+    }
+    h2 {
+      margin: 0;
+      font: 600 15px/1.5 system-ui;
+    }
+    .controls button,
+    .seats button {
+      flex: 1;
+      padding-inline: 6px;
+    }
+    #play {
+      flex: 2;
+    }
+    #track {
+      display: block;
+      width: 100%;
+      accent-color: var(--primary, #0b7256);
+      cursor: pointer;
+      min-height: 20px;
+      margin: 0;
+    }
+    #counter {
+      font-variant-numeric: tabular-nums;
+    }
+    .seats {
+      gap: 5px;
+    }
+    .seats button {
+      font-size: 19px;
+      padding-block: 4px;
+    }
+    .choice {
+      cursor: pointer;
+      width: max-content;
+      font-size: 14px;
+    }
+    .choice input {
+      accent-color: #075c46;
+      width: 17px;
+      height: 17px;
+      margin: 0;
+    }
+    .actions button {
+      flex: 1;
+    }
+    #help,
+    .sub,
+    footer {
+      font-size: 13px;
+      color: var(--muted-foreground, #496759);
+    }
+    #help {
+      margin: 0;
+    }
+    #record {
+      width: 100%;
+      font: 16px/1.4 system-ui;
+      padding: 8px;
+      resize: vertical;
+      min-height: 66px;
+      overflow-wrap: anywhere;
+    }
+    summary {
+      cursor: pointer;
+      font-weight: 600;
+    }
+    details[open] summary {
+      margin-bottom: 8px;
+    }
+    details .actions {
+      margin: 6px 0;
+    }
+    #message {
+      color: var(--destructive, #a93618);
+      margin: 4px 0;
+    }
+    footer {
+      margin-top: 17px;
+      display: flex;
+      gap: 14px;
+      flex-wrap: wrap;
+      align-items: center;
+    }
+    a {
+      text-underline-offset: 3px;
+    }
+    footer a:last-child {
+      margin-left: auto;
+    }
+    @container (max-width:680px) {
+      .layout {
+        grid-template-columns: 100%;
+        gap: 20px;
+      }
+      .panel {
+        gap: 13px;
+        grid-template-columns: 1fr 1fr;
+      }
+      .panel .block:first-child,
+      details {
+        grid-column: 1/-1;
+      }
+      .block {
+        gap: 8px;
+        padding-bottom: 12px;
+      }
+      header {
+        margin-bottom: 10px;
+      }
+      h1 small {
+        display: none;
+      }
+      #seed {
+        width: 76px;
+      }
+      button {
+        padding-inline: 9px;
+      }
+    }
+    @container (max-width:475px) {
+      .panel {
+        grid-template-columns: 1fr;
+      }
+      .seats {
+        flex: 1;
+      }
+      .view {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 12px;
+        align-items: center;
+      }
+      .view h2 {
+        display: none;
+      }
+      .choice {
+        font-size: 13px;
+      }
+      form {
+        gap: 5px;
+      }
+      form label {
+        display: none;
+      }
+      h1 {
+        font-size: 24px;
+      }
+      footer a:last-child {
+        margin: 0;
+      }
+    }
+  </style>
+  <main>
+    <header>
+      <h1><span lang="zh-HK">四方城</span><small>maa4zoek3 TABLE</small></h1>
+      <form id="deal">
+        <label for="seed">Seed</label
+        ><input
+          id="seed"
+          aria-label="Deal seed"
+          value="852"
+          inputmode="numeric"
+          maxlength="6"
+          required
+          pattern="[0-9]{3}([0-9]{3})?"
+          title="Enter 3 or 6 digits"
+        /><button>開枱 · Deal</button>
+      </form>
+    </header>
+    <div class="layout">
+      <div class="frame">
+        <div class="felt">
+          <div class="table">
+            <output class="font" id="board" lang="zh-HK" aria-label="Mahjong table"></output>
+            <div id="hit" hidden></div>
+          </div>
+        </div>
+      </div>
+      <div class="panel">
+        <div class="block">
+          <div class="line">
+            <h2>牌譜 · Replay</h2>
+            <span id="counter"></span>
+          </div>
+          <input id="track" type="range" min="0" max="84" aria-label="Turn" />
+          <div class="controls">
+            <button id="prev" aria-label="Previous turn">←</button
+            ><button class="primary" id="play">Play</button
+            ><button id="next" aria-label="Next turn">→</button>
+          </div>
+          <div class="sub" id="status" role="status"></div>
+        </div>
+        <div class="block view">
+          <h2>座位 · View from</h2>
+          <div class="seats" role="group" aria-label="Seat"></div>
+          <label class="choice"><input id="open" type="checkbox" />揭牌 · Reveal all</label>
+        </div>
+        <div class="block">
+          <div class="line">
+            <h2 id="turn"></h2>
+            <span id="peek" lang="zh-HK" class="font" hidden></span>
+          </div>
+          <p id="help"></p>
+          <div class="actions">
+            <button id="draw">摸 · Draw</button><button id="cancel" hidden>Cancel</button
+            ><button id="restore" hidden>Restore</button>
+          </div>
+        </div>
+        <details>
+          <summary>牌譜原文 · Edit record</summary>
+          <textarea id="record" rows="3" aria-label="Game record" spellcheck="false"></textarea>
+          <div class="actions">
+            <button id="apply">Load</button><button id="copy">Copy</button
+            ><button id="sample">Sample</button>
+          </div>
+          <p id="message" role="alert"></p>
+          <div class="sub">
+            開枱 + 3 or 6 digits. Each circled number is one turn, starting with East. ①–⑬ replace a
+            tile from the player's left. ⑭ throws the draw. Up to 84 turns.
+          </div>
+        </details>
+      </div>
+    </div>
+    <footer>
+      <span>The red wind plays next. The centre counts tiles left.</span
+      ><a href="../../index.html">麻雀體</a
+      ><a href="maa4zoek3Table.ttf" download>Download table font ↓</a>
+    </footer>
+  </main>
+  <script>
+    const $ = (id) => document.getElementById(id);
+    const winds = ["東 · East", "南 · South", "西 · West", "北 · North"];
+    const slots = "①②③④⑤⑥⑦⑧⑨⑩⑪⑫⑬⑭";
+    const sample =
+      "開枱852⑭③⑥⑫⑤①⑧⑭⑩⑥②⑨②⑬⑭③④⑦①⑭⑫③⑥⑦⑤⑪⑭⑨⑧⑥⑤⑬②⑫⑨④⑬⑭⑩⑨⑪⑦⑤⑩⑧③①②⑬⑧⑭⑥②⑨④⑫⑥①⑧⑫⑤②⑪⑭⑨⑥⑦③⑪⑧⑨③②①⑩⑫⑬⑭③⑤②⑨⑪⑥";
+    let moves = "",
+      pos = 0,
+      seat = 0,
+      timer,
+      original,
+      drawing = false,
+      priorSeat = 0;
+    const main = document.querySelector("main");
+    function stop() {
+      clearInterval(timer);
+      timer = null;
+    }
+    function closeDraw() {
+      if (drawing) seat = priorSeat;
+      drawing = false;
+    }
+    function render() {
+      const active = pos % 4,
+        end = pos === 84;
+      main.style.setProperty("--turn", pos);
+      main.style.setProperty("--seat", seat);
+      main.style.setProperty("--open", +$("open").checked);
+      $("track").max = moves.length;
+      $("track").value = pos;
+      $("track").disabled = !moves.length;
+      $("counter").textContent = pos + " / " + moves.length;
+      $("prev").disabled = pos === 0;
+      $("next").disabled = pos === moves.length;
+      $("play").disabled = !moves.length;
+      $("play").textContent = timer ? "Pause" : pos === moves.length ? "Replay" : "Play";
+      $("status").textContent = pos
+        ? winds[(pos - 1) % 4] +
+          "  ·  " +
+          (moves[pos - 1] === "⑭" ? "discarded the draw" : "discarded " + moves[pos - 1])
+        : "起手 · 13 tiles each";
+      document.querySelectorAll(".seats button").forEach((b, i) => {
+        b.classList.toggle("active", seat === i);
+        b.setAttribute("aria-pressed", seat === i);
+      });
+      $("turn").textContent = end
+        ? "流局 · Wall empty"
+        : winds[active] + (drawing ? " · Next draw" : " to play");
+      $("peek").hidden = $("hit").hidden = $("cancel").hidden = !drawing;
+      $("draw").disabled = end;
+      $("draw").textContent = drawing ? "打出 · Discard draw" : "摸 · Draw";
+      $("restore").hidden = !original || drawing;
+      $("help").textContent = end
+        ? "Rewind to try a different discard."
+        : drawing
+          ? "Tap a tile on the bottom rack to replace it, or discard the draw."
+          : pos < moves.length
+            ? "Draw to change this turn. Later moves stay in place."
+            : "Draw for the next seat to continue.";
+    }
+    function step(n) {
+      stop();
+      closeDraw();
+      pos = Math.max(0, Math.min(moves.length, n));
+      render();
+    }
+    function load(text, at, reset = false) {
+      const match = /^開[枱局]([0-9]{6}|[0-9]{3})([①-⑭]{0,84})$/.exec(text.trim());
+      if (!match) {
+        $("message").textContent = "Use 開枱, 3 or 6 digits and up to 84 circled moves.";
+        return;
+      }
+      $("message").textContent = "";
+      if (reset) original = null;
+      $("seed").value = match[1];
+      moves = match[2];
+      $("record").value = $("board").textContent = $("peek").textContent = match[0];
+      step(at ?? moves.length);
+    }
+    function change(slot) {
+      if (!drawing) return;
+      original ??= [$("board").textContent, pos, priorSeat];
+      // A variation replaces just this decision. Subsequent discards still
+      // refer to slots, so they remain playable on the same wall.
+      const text = $("board").textContent;
+      const index = text.length - moves.length + pos;
+      const next = text.slice(0, index) + slots[slot] + text.slice(index + 1);
+      drawing = false;
+      load(next, pos + 1);
+    }
+    for (const [i, w] of winds.entries()) {
+      const b = document.createElement("button");
+      b.textContent = w[0];
+      b.title = w;
+      b.setAttribute("aria-label", w);
+      b.onclick = () => {
+        closeDraw();
+        seat = i;
+        render();
+      };
+      document.querySelector(".seats").append(b);
+    }
+    for (let i = 0; i < 13; i++) {
+      const b = document.createElement("button");
+      b.title = "Discard " + slots[i];
+      b.setAttribute("aria-label", b.title);
+      b.onclick = () => change(i);
+      $("hit").append(b);
+    }
+    $("open").onchange = render;
+    $("prev").onclick = () => step(pos - 1);
+    $("next").onclick = () => step(pos + 1);
+    $("track").oninput = (e) => step(+e.target.value);
+    $("play").onclick = () => {
+      closeDraw();
+      if (timer) stop();
+      else {
+        if (pos === moves.length) pos = 0;
+        timer = setInterval(() => {
+          pos++;
+          if (pos === moves.length) stop();
+          render();
+        }, 800);
+      }
+      render();
+    };
+    $("draw").onclick = () => {
+      if (drawing) {
+        change(13);
+        return;
+      }
+      stop();
+      priorSeat = seat;
+      seat = pos % 4;
+      drawing = true;
+      render();
+    };
+    $("cancel").onclick = () => {
+      closeDraw();
+      render();
+    };
+    $("restore").onclick = () => {
+      const [text, at, view] = original;
+      original = null;
+      seat = view;
+      load(text, at);
+    };
+    $("deal").onsubmit = (e) => {
+      e.preventDefault();
+      seat = 0;
+      drawing = false;
+      load("開枱" + $("seed").value, 0, true);
+    };
+    $("apply").onclick = () => load($("record").value, undefined, true);
+    $("sample").onclick = () => load(sample, 32, true);
+    $("copy").onclick = async () => {
+      try {
+        await navigator.clipboard.writeText($("record").value);
+        $("copy").textContent = "Copied";
+      } catch {
+        $("record").select();
+        $("copy").textContent = "Selected";
+      }
+      setTimeout(() => ($("copy").textContent = "Copy"), 1200);
+    };
+    load(sample, 32);
+    document.fonts
+      .load("48px Table", "開枱852")
+      .then(() => {
+        const probe = $("board").getBoundingClientRect().width;
+        if (Math.abs(probe / document.querySelector(".table").clientWidth - 1) > 0.02)
+          throw Error("Shaping failed");
+      })
+      .catch(() => {
+        $("board").hidden = true;
+        $("status").textContent = "Could not render this variable font. Try Chrome.";
+      });
+  </script>
+</html>

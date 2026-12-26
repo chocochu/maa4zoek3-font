@@ -1,0 +1,596 @@
+<!doctype html>
+<html lang="en">
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>打邊隻？ · maa4zoek3</title>
+  <style>
+    @font-face {
+      font-family: maa4zoek3;
+      src: url(../fonts/maa4zoek3.woff2) format("woff2");
+    }
+    * {
+      box-sizing: border-box;
+    }
+    body {
+      margin: 0;
+      color: var(--foreground, #15392d);
+      font:
+        15px/1.45 var(--font-sans, system-ui),
+        sans-serif;
+    }
+    main {
+      container-type: inline-size;
+      max-width: 940px;
+      margin: auto;
+    }
+    button {
+      border: 0;
+      background: none;
+      color: inherit;
+      cursor: pointer;
+      font: inherit;
+      padding: 0;
+      touch-action: manipulation;
+    }
+    button:focus-visible,
+    summary:focus-visible {
+      outline: 2px solid currentColor;
+      outline-offset: 4px;
+    }
+    button:disabled {
+      cursor: default;
+      opacity: 0.48;
+    }
+    [hidden] {
+      display: none !important;
+    }
+    #felt {
+      position: relative;
+      isolation: isolate;
+      padding: clamp(16px, 4cqw, 36px);
+      border-radius: var(--radius, 12px);
+      background: radial-gradient(ellipse at 48% 40%, #12684d, #054635 65%, #023729);
+      color: #fff4d7;
+    }
+    #felt:before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      z-index: -1;
+      border-radius: inherit;
+      opacity: 0.22;
+      background-image: url("data:image/svg+xml,%3Csvg width='160' height='160' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.77' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Cpath fill='white' filter='url(%23n)' d='M0 0h160v160H0z'/%3E%3C/svg%3E");
+      mix-blend-mode: overlay;
+    }
+    header,
+    .actions,
+    .turn,
+    .waits,
+    .row,
+    .wall,
+    .counter,
+    nav {
+      display: flex;
+      align-items: center;
+    }
+    header,
+    .turn,
+    .actions {
+      justify-content: space-between;
+      gap: 10px;
+    }
+    h1 {
+      font:
+        700 clamp(26px, 5cqw, 42px)/1.25 "Songti TC",
+        serif;
+      letter-spacing: 0.05em;
+      margin: 0;
+    }
+    nav {
+      gap: 7px;
+    }
+    nav button {
+      border: 1px solid #e4c27d88;
+      border-radius: 50%;
+      width: 32px;
+      height: 32px;
+      font:
+        600 15px Georgia,
+        serif;
+    }
+    nav button[aria-pressed="true"] {
+      background: #f4d493;
+      border-color: #f4d493;
+      color: #103f2e;
+    }
+    nav button:hover {
+      border-color: #fff;
+    }
+    p {
+      margin: 0;
+    }
+    .goal {
+      font-size: 14px;
+      color: #f7dfad;
+      margin: 6px 0 20px;
+    }
+    .turn {
+      border-top: 1px solid #e7c78166;
+      padding-top: 13px;
+      font-size: 13px;
+      color: #dfebdc;
+      min-height: 53px;
+    }
+    .wall,
+    .counter {
+      gap: 10px;
+      white-space: nowrap;
+    }
+    #backs {
+      display: flex;
+      gap: 3px;
+    }
+    #backs i {
+      display: block;
+      width: 18px;
+      height: 25px;
+      background: linear-gradient(145deg, #38a382, #147155);
+      border: 1px solid #9ac7a2;
+      border-bottom: 3px solid #f5e3b5;
+      border-radius: 3px;
+      box-shadow: 0 2px 2px #00291c65;
+    }
+    #backs i.spent {
+      opacity: 0.28;
+      box-shadow: none;
+    }
+    .ink {
+      font: normal 32px/1.15 maa4zoek3;
+      letter-spacing: normal;
+      white-space: nowrap;
+      filter: drop-shadow(0 2px 1px #00291c66);
+    }
+    #rack {
+      margin: 25px 0 16px;
+      text-align: center;
+    }
+    .row {
+      justify-content: center;
+      gap: 0.25cqw;
+    }
+    .row button {
+      position: relative;
+      display: block;
+      border-radius: 5px;
+      font-size: 8.28cqw;
+      transition: transform 0.14s ease;
+    }
+    .row button:last-child {
+      margin-left: 1.1cqw;
+    }
+    .row button[aria-pressed="true"] {
+      transform: translateY(-0.18em);
+    }
+    .row button[aria-pressed="true"]:before {
+      content: "";
+      position: absolute;
+      inset: -2px 0;
+      border: 2px solid #ffe48a;
+      border-radius: 0.1em;
+      box-shadow: 0 0 9px #ffce5c66;
+    }
+    @media (hover: hover) {
+      .row button:hover {
+        transform: translateY(-0.14em);
+      }
+    }
+    #rail {
+      height: 10px;
+      margin-top: 3px;
+      border-radius: 3px;
+      background: linear-gradient(#ecb869, #86401d 36%, #54240e);
+      box-shadow: 0 4px 6px #00241985;
+    }
+    #result {
+      font-size: 8.1cqw;
+      display: block;
+    }
+    #message {
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      min-height: 76px;
+    }
+    #remark {
+      font-size: 15px;
+      color: #f8da94;
+      letter-spacing: 0.04em;
+    }
+    #instruction {
+      font-weight: 550;
+      font-size: 16px;
+    }
+    .waits {
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    #outs {
+      font-size: 31px;
+    }
+    .actions {
+      margin-top: 15px;
+    }
+    .actions div {
+      display: flex;
+      gap: 18px;
+    }
+    .actions button {
+      font-size: 14px;
+      min-height: 42px;
+    }
+    #go {
+      font-weight: 650;
+      letter-spacing: 0.01em;
+      border-radius: 5px;
+      background: #ffe2a1;
+      color: #163b2d;
+      padding: 0 18px;
+      box-shadow: 0 2px 0 #a97c49;
+    }
+    #go:not(:disabled):hover {
+      background: #fff1c4;
+    }
+    .actions div button:not(:disabled):hover {
+      text-decoration: underline;
+    }
+    summary {
+      cursor: pointer;
+      font-weight: 550;
+      line-height: 36px;
+      font-size: 14px;
+    }
+    details {
+      padding-block: 5px;
+      font-size: 14px;
+    }
+    code {
+      display: block;
+      overflow-wrap: anywhere;
+      padding: 8px 0;
+      font-size: 15px;
+    }
+    #proof {
+      display: block;
+      font-size: 8.6cqw;
+      padding: 10px 2cqw;
+      text-align: center;
+      border-radius: var(--radius, 8px);
+      background: #074836;
+      margin-bottom: 8px;
+    }
+    #measure {
+      position: fixed;
+      top: 0;
+      left: -5000px;
+      visibility: hidden;
+      white-space: nowrap;
+      font: normal 100px maa4zoek3;
+      letter-spacing: normal;
+    }
+    #result,
+    #proof,
+    #measure {
+      font-feature-settings: "ss02";
+    }
+    #patterns {
+      font-feature-settings: "ss05";
+      font-size: min(12cqw, 58px);
+    }
+    #measure span {
+      display: block;
+      width: max-content;
+    }
+    @container (max-width:540px) {
+      .row {
+        display: grid;
+        grid-template-columns: repeat(7, 1fr);
+        gap: 12px 0;
+        justify-items: center;
+      }
+      .row button {
+        font-size: 15.85cqw;
+      }
+      .row button:last-child {
+        margin-left: 0;
+      }
+      #result,
+      #proof {
+        font-feature-settings: "ss01", "ss02";
+        padding-top: 1.21em;
+        font-size: 14.4cqw;
+      }
+      .turn {
+        font-size: 12px;
+      }
+      #backs i {
+        width: 13px;
+        height: 19px;
+      }
+      .counter,
+      .wall {
+        gap: 5px;
+      }
+      .actions div {
+        gap: 12px;
+      }
+      #go {
+        padding-inline: 12px;
+      }
+      .goal {
+        margin-bottom: 12px;
+      }
+      #rack {
+        margin: 18px 0 10px;
+      }
+      #instruction {
+        font-size: 15px;
+      }
+      #remark {
+        font-size: 13px;
+      }
+      #outs {
+        font-size: 26px;
+      }
+      .waits {
+        gap: 4px 10px;
+      }
+      #message {
+        min-height: 86px;
+      }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .row button {
+        transition: none;
+      }
+    }
+  </style>
+  <main>
+    <section id="felt">
+      <header>
+        <h1 lang="zh-HK">打邊隻？</h1>
+        <nav aria-label="Choose a puzzle">
+          <button aria-label="Hand 1">1</button>
+          <button aria-label="Hand 2">2</button>
+          <button aria-label="Hand 3">3</button>
+        </nav>
+      </header>
+      <p class="goal">
+        You have three draws to make four sets and a pair. A set is three matching tiles or three
+        consecutive numbers in one suit.
+      </p>
+      <div class="turn">
+        <div class="counter">Discards <span id="river" class="ink" lang="zh-HK"></span></div>
+        <div class="wall"><span id="remaining"></span><span id="backs" aria-hidden="true"></span></div>
+      </div>
+      <div id="rack">
+        <div class="row" id="tiles"></div>
+        <output class="ink" id="result" lang="zh-HK" hidden></output>
+        <div id="rail"></div>
+      </div>
+      <div id="message" aria-live="polite">
+        <p id="remark" lang="zh-HK"></p>
+        <output class="ink" lang="zh-HK" id="patterns" hidden></output>
+        <div class="waits">
+          <p id="instruction">Loading 麻雀體…</p>
+          <span id="outs" class="ink" lang="zh-HK"></span>
+        </div>
+      </div>
+      <div class="actions">
+        <div><button id="undo" disabled>↶ Undo</button><button id="hint" disabled>Hint</button></div>
+        <button id="go" disabled>Discard &amp; draw</button>
+      </div>
+    </section>
+    <details open>
+      <summary>How the font checks your hand</summary>
+      <p id="explain"></p>
+      <code id="source" lang="zh-HK"></code>
+      <span class="ink" id="proof" lang="zh-HK"></span>
+      <p>
+        When you win, the font adds a red stamp. The page measures that extra tile of width to find
+        winning draws. Undo or press Backspace to try another discard with the same draws.
+      </p>
+    </details>
+  </main>
+  <div id="measure" aria-hidden="true" lang="zh-HK"></div>
+  <script src="tiles.js"></script>
+  <script>
+    const $ = (id) => document.getElementById(id);
+    const faces = Object.keys(tileCodes).slice(0, 34);
+    const puzzles = [
+      ["一萬 二萬 三萬 四筒 五筒 六筒 二索 三索 九索 中 中 中 發 發", "北 四索 六萬"],
+      ["二萬 三萬 四萬 五萬 六萬 二筒 三筒 四筒 五索 六索 七索 中 中 中", "七萬 一索 三萬"],
+      ["一萬 一萬 一萬 二萬 三萬 四萬 五萬 六萬 七萬 八萬 九萬 九萬 東 九萬", "五萬 六萬 三萬"],
+    ];
+    const line = (hand) => hand.slice(0, -1).join("") + "摸" + hand.at(-1);
+    const remove = (hand, i) => hand.filter((_, j) => j !== i);
+
+    // Keep complete lines in the DOM. A canvas can split Chinese ligatures.
+    function widths(lines) {
+      const nodes = lines.map((text) => {
+        const el = document.createElement("span");
+        el.textContent = text;
+        return el;
+      });
+      $("measure").replaceChildren(...nodes);
+      return nodes.map((el) => el.getBoundingClientRect().width);
+    }
+    let unit;
+    function verdicts(lines) {
+      return widths(lines).map((w) => {
+        const tiles = w / unit;
+        if (Math.min(Math.abs(tiles - 14), Math.abs(tiles - 15)) > 0.05)
+          throw Error("Shaping unavailable");
+        return tiles > 14.5;
+      });
+    }
+
+    let level = 0,
+      wall,
+      moves,
+      selected,
+      hand,
+      discarded,
+      won,
+      waits,
+      remaining;
+    function deal(index) {
+      level = index;
+      wall = puzzles[level][1].split(" ");
+      moves = [];
+      showTurn();
+    }
+    function showTurn() {
+      // Replay only the discard indices. The last tile is always the latest draw.
+      hand = puzzles[level][0].split(" ");
+      discarded = [];
+      moves.forEach((index, turn) => {
+        discarded.push(hand.splice(index, 1)[0]);
+        hand.sort((a, b) => faces.indexOf(a) - faces.indexOf(b));
+        hand.push(wall[turn]);
+      });
+      remaining = wall.length - moves.length;
+      selected = null;
+      won = verdicts([line(hand)])[0];
+      waits = new Map();
+      document
+        .querySelectorAll("nav button")
+        .forEach((b, i) => b.setAttribute("aria-pressed", i === level));
+      $("tiles").hidden = won;
+      $("result").hidden = !won;
+      $("result").textContent = won ? line(hand) : "";
+      $("patterns").hidden = !won;
+      $("patterns").textContent = $("result").textContent;
+      $("tiles").replaceChildren(
+        ...hand.map((tile, i) => {
+          const b = document.createElement("button");
+          b.className = "ink";
+          b.lang = "zh-HK";
+          b.textContent = tile;
+          b.title = tile + " · " + tileCodes[tile];
+          b.setAttribute("aria-label", "Discard " + b.title);
+          b.disabled = !remaining;
+          b.onclick = () => choose(selected === i ? null : i);
+          return b;
+        }),
+      );
+      $("undo").disabled = !moves.length;
+      $("hint").disabled = won || !remaining;
+      $("river").textContent = discarded.join("");
+      $("remaining").textContent = remaining + " draw" + (remaining === 1 ? "" : "s") + " left";
+      $("backs").innerHTML = wall
+        .map((_, i) => '<i class="' + (i < remaining ? "" : "spent") + '"></i>')
+        .join("");
+      choose(null);
+    }
+    function options(i) {
+      const tile = hand[i];
+      if (!waits.has(tile)) {
+        const candidate = remove(hand, i).join("") + "摸";
+        const left = faces.map((f) => 4 - [...hand, ...discarded].filter((t) => t === f).length);
+        const hits = verdicts(faces.map((f) => candidate + f));
+        const outs = faces.filter((_, j) => hits[j] && left[j] > 0);
+        const count = left.reduce((total, n, j) => total + (hits[j] ? n : 0), 0);
+        waits.set(tile, {
+          outs,
+          count,
+          example: candidate + (outs[0] || faces[left.findIndex((n) => n)]),
+        });
+      }
+      return waits.get(tile);
+    }
+    function choose(index, isHint = false) {
+      selected = index;
+      [...$("tiles").children].forEach((b, i) => b.setAttribute("aria-pressed", i === index));
+      const pick = index !== null;
+      const preview = pick ? options(index) : null;
+      const text = preview?.example ?? line(hand);
+      $("source").textContent = $("proof").textContent = text;
+      $("explain").textContent = pick
+        ? "One possible draw after discarding " + hand[index] + ". The page tries all 34 tile types."
+        : "Your first 13 tiles, then 摸 (draw) and the last tile.";
+      $("outs").textContent = preview?.outs.join("") || "";
+      $("go").disabled = !pick && !won && remaining > 0;
+      $("go").textContent = won
+        ? level === 2
+          ? "Play again"
+          : "Next hand"
+        : !remaining
+          ? "Retry hand"
+          : "Discard & draw";
+      let remark, info;
+      if (won) {
+        remark = level === 2 ? "清一色！再嚟過？" : "自摸！收錢喇！";
+        info = "You won in " + moves.length + " draw" + (moves.length === 1 ? "" : "s") + ".";
+        if (level === 1 && discarded[0] === "中")
+          info += " Breaking up the red dragons gave you three waits.";
+      } else if (!remaining) {
+        remark = "流局！差少少。";
+        info = "Out of draws. Undo a discard or try the same hand again.";
+      } else if (pick) {
+        remark = (isHint ? "試吓打" : "打") + hand[index] + (preview.count ? "，叫糊！" : "，未叫糊。");
+        if (preview.count && level === 1 && hand[index] === "中") remark = "拆三隻中？間中都要搏吓㗎。";
+        if (preview.outs.length === 9) remark = "九面聽！摸到邊隻萬子都得。";
+        info = preview.count
+          ? "Winning tiles · " + preview.count + " unseen"
+          : "No tile wins on the next draw.";
+      } else {
+        remark = moves.length ? "摸到" + hand.at(-1) + "。打邊隻好？" : "諗清楚先好打呀。";
+        info = "Pick a tile to preview your winning draws.";
+      }
+      $("remark").textContent = remark;
+      $("instruction").textContent = info;
+    }
+    $("hint").onclick = () => {
+      const counts = hand.map((_, i) => options(i).count);
+      if (Math.max(...counts) === 0) {
+        choose(null);
+        $("remark").textContent = "呢鋪要諗多步。";
+        $("instruction").textContent =
+          "No discard puts you one tile away. Undo to try a different move.";
+        return;
+      }
+      choose(counts.indexOf(Math.max(...counts)), true);
+    };
+    $("go").onclick = () => {
+      if (won) return deal((level + 1) % puzzles.length);
+      if (!remaining) return deal(level);
+      if (selected !== null) {
+        moves.push(selected);
+        showTurn();
+      }
+    };
+    $("undo").onclick = () => {
+      moves.pop();
+      showTurn();
+    };
+    async function start() {
+      await document.fonts.load("100px maa4zoek3", "一萬摸");
+      unit = widths(["一萬"])[0];
+      const rack = "一萬二萬三萬四筒五筒六筒二索三索中中中發發摸";
+      const [hit, miss] = verdicts([rack + "一索", rack + "北"]);
+      if (!hit || miss) throw Error("Shaping unavailable");
+      document.querySelectorAll("nav button").forEach((b, i) => (b.onclick = () => deal(i)));
+      deal(0);
+    }
+    document.addEventListener("keydown", (event) => {
+      if (event.key === "Backspace" && !event.metaKey && !event.altKey && !event.ctrlKey) {
+        event.preventDefault();
+        $("undo").click();
+      }
+    });
+    start().catch(() => {
+      $("instruction").textContent =
+        "The tile font didn’t load correctly. Open this page in Chrome and reload.";
+    });
+  </script>
+</html>

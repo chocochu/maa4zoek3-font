@@ -1,0 +1,49 @@
+@font-face {
+  font-family: maa4zoek3;
+  src: url("maa4zoek3.woff2") format("woff2");
+  font-display: swap;
+}
+
+.maa4zoek3,
+.maa4zoek3-wide,
+.maa4zoek3-board {
+  font: normal 2em/1.15 maa4zoek3;
+  letter-spacing: normal;
+  word-spacing: normal;
+  white-space: pre;
+  word-break: keep-all;
+  text-transform: none;
+}
+
+.maa4zoek3-wide,
+.maa4zoek3-board {
+  display: block;
+  position: relative;
+  isolation: isolate;
+  box-sizing: border-box;
+  width: 12em;
+  padding-inline: 0.2em;
+  text-align: left;
+  font-size: min(7vw, 36px);
+  line-height: 5.5;
+  font-variation-settings: "MODE" 0.5;
+  font-feature-settings: "ss07";
+}
+
+.maa4zoek3-board {
+  line-height: 13.3;
+  font-variation-settings: "MODE" 1;
+}
+
+/* Paint the frame separately so it stays behind the tiles. */
+.maa4zoek3-wide::before,
+.maa4zoek3-board::before {
+  content: "枱";
+  position: absolute;
+  inset: 0;
+  padding: inherit;
+  z-index: -1;
+  font-feature-settings: "ss08";
+  pointer-events: none;
+  user-select: none;
+}

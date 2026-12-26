@@ -1,0 +1,14 @@
+[project]
+name = "maa4zoek3"
+version = "1.7.0"
+description = "Build the maa4zoek3 OpenType mahjong font and its web specimen"
+requires-python = ">=3.11"
+license = "MIT OR Apache-2.0"
+dependencies = [
+    "brotli==1.2.1",
+    "fonttools==4.69.1",
+    "uharfbuzz==0.57.0",
+]
+
+[dependency-groups]
+browser = ["playwright==1.66.1"]

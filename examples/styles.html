@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>麻雀體 · Board spacing</title>
+<style>
+  @font-face {
+    font-family: MJ;
+    src: url("../fonts/maa4zoek3.woff2") format("woff2");
+  }
+  * { box-sizing: border-box; }
+  body { margin: 24px 12px; color: var(--foreground, #153a32); font: 15px/1.45 var(--font-sans, system-ui); }
+  main { max-width: 630px; margin: 0 auto; container-type: inline-size; }
+  .switch { display: flex; gap: 5px; margin: 0 0 12px; }
+  label { position: relative; flex: 1; cursor: pointer; }
+  input { position: absolute; opacity: 0; }
+  label span {
+    display: block; padding: 9px 4px; text-align: center; font-weight: 550;
+    border: 1px solid var(--border, #c7d2ce); border-radius: var(--radius, 7px);
+  }
+  input:focus-visible + span { outline: 2px solid var(--ring, #b37914); outline-offset: 2px; }
+  input:checked + span { color: #fff5d5; background: #075345; border-color: #297c68; }
+  .sheet { background: #f5f0e6; border-radius: var(--radius, 9px); padding: 16px; overflow: hidden; }
+  .sheet > div {
+    font: normal min(6.85cqw, 36px)/normal MJ;
+    position: relative; margin: auto; width: 12em; white-space: pre;
+    color: #183e32; font-variation-settings: "MODE" 0;
+  }
+  .sheet > div + div { margin-top: 6px; }
+  .sheet .game { caret-color: #f5b638; z-index: 1; font-feature-settings: "ss07"; word-break: keep-all; }
+  .game:not(:empty)::before {
+    content: "枱"; position: absolute; inset: 0; z-index: -1;
+    font-feature-settings: "ss08"; pointer-events: none; user-select: none;
+  }
+  .game:focus { outline: 1px dashed #a88c50; outline-offset: 2px; }
+  main:has(#wide:checked) .game { font-variation-settings: "MODE" 0.5; }
+  main:has(#board:checked) .game { font-variation-settings: "MODE" 1; }
+  p { margin: 10px 0 0; font-size: 14px; }
+  code { font: 0.95em var(--font-mono, monospace); }
+  .note { display: none; }
+  main:has(#regular:checked) .regular,
+  main:has(#wide:checked) .wide,
+  main:has(#board:checked) .board { display: block; }
+  small { color: var(--muted-foreground, #527268); display: block; margin: 6px 0; }
+</style>
+<main>
+  <h1>麻雀體 · maa4zoek3</h1>
+  <p style="margin-bottom: 16px">Try the named styles on the same game. Choose Wide or Board to play.</p>
+  <div class="switch" role="radiogroup" aria-label="Middle line style">
+    <label><input type="radio" name="mode" id="regular"><span>Regular</span></label>
+    <label><input type="radio" name="mode" id="wide"><span>Wide</span></label>
+    <label><input type="radio" name="mode" id="board" checked><span>Board</span></label>
+  </div>
+  <div class="sheet">
+    <div>10k2p3s</div>
+    <div class="game" contenteditable="plaintext-only" aria-label="Editable game record" spellcheck="false" autocorrect="off" autocapitalize="off">play033dx1m</div>
+    <div>東南西北中發白</div>
+  </div>
+  <p class="note regular">The middle line still gets only one tile’s height. The board overlaps its neighbours and gets clipped.</p>
+  <p class="note wide">The three opponents sit across the top. The gold ticks above your rack count the remaining wall tiles.</p>
+  <p class="note board">The same hand fills a square table. South sits on the right, West at the top and North on the left.</p>
+  <small>Only the middle line changes style. To try a move, click the board, press ⌘→ on Mac or End on Windows, then type <code>sp</code> to take 五索. Type <code>u</code> to undo.</small>
+</main>
+</html>

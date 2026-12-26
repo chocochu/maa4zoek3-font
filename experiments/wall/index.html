@@ -1,0 +1,430 @@
+<!doctype html>
+<html lang="en">
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>開枱 · maa4zoek3 Wall</title>
+  <style>
+    @font-face {
+      font-family: Wall;
+      src: url(maa4zoek3Wall.woff2) format("woff2");
+    }
+    * {
+      box-sizing: border-box;
+    }
+    body {
+      margin: 0;
+      font:
+        14px/1.45 var(--font-sans, system-ui),
+        sans-serif;
+      color: var(--foreground, #173f35);
+    }
+    main {
+      container-type: inline-size;
+      max-width: 850px;
+      margin: auto;
+    }
+    section {
+      color: #fff6dc;
+      background: radial-gradient(ellipse at 40% 30%, #106b51, #034639 72%, #04382e);
+      padding: clamp(15px, 3.5cqw, 28px);
+      border-radius: var(--radius, 12px);
+    }
+    header,
+    form,
+    .row,
+    .actions,
+    .legend {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    header,
+    .row,
+    .legend {
+      justify-content: space-between;
+    }
+    h1 {
+      font:
+        600 clamp(23px, 4.8cqw, 39px)/1.3 "Songti TC",
+        serif;
+      letter-spacing: 0.08em;
+      margin: 0;
+    }
+    form {
+      gap: 7px;
+    }
+    button,
+    input {
+      font: inherit;
+      color: inherit;
+      border-radius: 5px;
+      border: 1px solid #ddc3888c;
+      background: transparent;
+      min-height: 35px;
+      padding: 6px 11px;
+    }
+    button {
+      cursor: pointer;
+    }
+    button:enabled:hover {
+      background: #ffffff19;
+    }
+    button:disabled {
+      opacity: 0.42;
+      cursor: default;
+    }
+    :focus-visible {
+      outline: 2px solid #ffc558;
+      outline-offset: 3px;
+    }
+    button.gold {
+      background: #ffe3a0;
+      color: #063d31;
+      font-weight: 650;
+      border: 0;
+    }
+    button.gold:hover {
+      background: #fff0c4;
+    }
+    input {
+      width: 90px;
+      font: 600 16px/1.2 var(--font-mono, monospace);
+      letter-spacing: 1px;
+      background: #002a204a;
+      text-align: center;
+    }
+    .ink {
+      font: normal 8.15cqw/1.15 Wall;
+      letter-spacing: normal;
+      white-space: nowrap;
+    }
+    #rack {
+      text-align: center;
+      padding-block: 0.04em 0.08em;
+      overflow-x: auto;
+      filter: drop-shadow(0 3px 2px #002d21aa);
+      font-feature-settings: "ss02";
+    }
+    #melds {
+      display: none;
+    }
+    .shelf {
+      margin: 3.4cqw 0 12px;
+      border-bottom: 9px solid;
+      border-image: linear-gradient(#f3be7e, #9d562a 32%, #52220d) 9;
+      filter: drop-shadow(0 4px 3px #002e25);
+    }
+    #record {
+      overflow-x: auto;
+      white-space: nowrap;
+      color: #ffe6ad;
+      user-select: all;
+      font: 16px/1.6 var(--font-mono, monospace);
+    }
+    #undo {
+      border: 0;
+      padding: 0;
+      flex: none;
+    }
+    .actions {
+      flex-wrap: wrap;
+      margin: 6px 0 12px;
+    }
+    #cuts {
+      display: flex;
+      gap: 2px;
+      flex-wrap: wrap;
+    }
+    #cuts button {
+      padding: 0;
+      border: none;
+      min-height: 0;
+      font-size: min(5.7cqw, 48px);
+      filter: drop-shadow(0 2px 1px #032f28);
+    }
+    #cuts button:hover {
+      transform: translateY(-3px);
+    }
+    #note {
+      color: #dfefdb;
+      font-size: 14px;
+    }
+    .legend {
+      border-top: 1px solid #e0c68d73;
+      margin: 16px 0 10px;
+      padding-top: 14px;
+      color: #ffe1a4;
+      font-size: 13px;
+    }
+    #grid {
+      container-type: inline-size;
+    }
+    .strip {
+      position: relative;
+      overflow: hidden;
+      height: 8.9cqw;
+    }
+    .strip .ink {
+      position: absolute;
+      top: 0;
+      left: 0;
+      font-size: calc(100cqw / 17 / 0.744);
+      line-height: 1.1;
+    }
+    .taken {
+      position: absolute;
+      inset-block: 0;
+      background: #043f34c9;
+    }
+    .tip {
+      position: absolute;
+      inset-block: 0;
+      border: 2px solid #ffe5a0;
+      border-radius: 5px;
+      box-shadow: inset 0 0 0 1px #905617;
+    }
+    .tip.end {
+      border-color: #8ff6e7;
+      box-shadow: inset 0 0 0 1px #158a80;
+    }
+    .legend span:last-child {
+      color: #a5f4e2;
+    }
+    footer {
+      margin-top: 10px;
+      font-size: 13px;
+      color: var(--muted-foreground, #34564b);
+    }
+    [hidden] {
+      display: none !important;
+    }
+    #probe {
+      visibility: hidden;
+      position: fixed;
+      left: -5000px;
+      top: 0;
+      font-size: 100px;
+      font-feature-settings: "ss02";
+    }
+    #probe span {
+      display: block;
+      width: max-content;
+    }
+    @container (max-width:530px) {
+      section {
+        padding: 14px;
+      }
+      header {
+        gap: 4px;
+      }
+      form label {
+        font-size: 12px;
+      }
+      input {
+        width: 80px;
+        padding: 5px;
+      }
+      form button {
+        font-size: 13px;
+        padding: 5px 7px;
+      }
+      #rack {
+        font-feature-settings: "ss01", "ss02";
+        padding-top: 1.22em;
+        font-size: 15cqw;
+      }
+      #rack.kong {
+        font-feature-settings: "ss01", "ss04";
+        font-size: 13.2cqw;
+      }
+      #rack.short {
+        font-size: 12.3cqw;
+        padding-top: 0.05em;
+      }
+      #rack.shorter {
+        font-size: 15cqw;
+        padding-top: 0.05em;
+      }
+      #rack.kong + #melds {
+        display: block;
+        font-feature-settings: "ss03";
+        text-align: center;
+        font-size: 9.5cqw;
+      }
+      #cuts button {
+        font-size: 14.9cqw;
+      }
+      .legend {
+        font-size: 12px;
+        gap: 2px;
+      }
+    }
+  </style>
+  <main>
+    <section>
+      <header>
+        <h1 lang="zh-HK">開枱</h1>
+        <form id="deal">
+          <label for="seed">Seed</label
+          ><input
+            id="seed"
+            value="133"
+            maxlength="6"
+            pattern="[0-9]{3}([0-9]{3})?"
+            inputmode="numeric"
+            required
+            title="Enter 3 or 6 digits"
+          /><button>Deal</button>
+        </form>
+      </header>
+      <div class="shelf">
+        <div class="ink" id="rack" lang="zh-HK"></div>
+        <div class="ink" id="melds" lang="zh-HK" aria-hidden="true"></div>
+      </div>
+      <div class="row"><code id="record" lang="zh-HK"></code><button id="undo" disabled>↶ Undo</button></div>
+      <div class="actions">
+        <button class="gold" id="move" hidden></button><span id="note" role="status">Loading 麻雀體…</span>
+      </div>
+      <div id="cuts" lang="zh-HK"></div>
+      <div class="legend"><span>Front ↘</span><span id="count"></span><span>↙ Back</span></div>
+      <div id="grid" aria-hidden="true"></div>
+    </section>
+    <footer>
+      Try seed <b>133</b> for a concealed kong. The same seed always deals the same tiles. Gold marks the next
+      draw, jade marks the replacement after a kong. Dimmed tiles have left the wall.
+    </footer>
+  </main>
+  <div class="ink" id="probe" aria-hidden="true" lang="zh-HK"></div>
+  <script>
+    const $ = (id) => document.getElementById(id);
+    const tiles = [
+      ...[..."萬筒索"].flatMap((s) => [..."一二三四五六七八九"].map((n) => n + s)),
+      ..."東南西北中發白",
+    ];
+    let seed,
+      log,
+      unit = 1;
+    function widths(lines) {
+      const nodes = lines.map((t) => {
+        const el = document.createElement("span");
+        el.textContent = t;
+        return el;
+      });
+      $("probe").replaceChildren(...nodes);
+      return nodes.map((n) => Math.round((n.getBoundingClientRect().width / unit) * 100) / 100);
+    }
+    // Every strip clips the same 136-glyph line. JS only paints the two cursors.
+    function wall(front, back) {
+      const rows = [];
+      for (let row = 0; row < 8; row++) {
+        const strip = document.createElement("div");
+        strip.className = "strip";
+        const ink = document.createElement("span");
+        ink.className = "ink";
+        ink.textContent = "開牌" + seed;
+        ink.style.left = -100 * row + "%";
+        strip.append(ink);
+        function paint(start, end, name) {
+          const l = Math.max(start - row * 17, 0),
+            r = Math.min(end - row * 17, 17);
+          if (l >= r) return;
+          const el = document.createElement("span");
+          el.className = name;
+          el.style.left = (l / 17) * 100 + "%";
+          el.style.width = ((r - l) / 17) * 100 + "%";
+          strip.append(el);
+        }
+        paint(0, front, "taken");
+        paint(136 - back, 136, "taken");
+        paint(front, front + 1, "tip");
+        paint(135 - back, 136 - back, "tip end");
+        rows.push(strip);
+      }
+      $("grid").replaceChildren(...rows);
+      $("count").textContent = 136 - front - back + " / 136 left";
+    }
+    function act(move) {
+      log.push(move);
+      render();
+    }
+    function render() {
+      const text = "開枱" + seed + "摸" + log.join("");
+      $("rack").textContent = $("record").textContent = text;
+      $("record").scrollLeft = $("record").scrollWidth;
+      $("undo").disabled = !log.length;
+      const cuts = log.filter((t) => t.startsWith("打")).length;
+      const back = log.filter((t) => t.startsWith("暗槓")).length;
+      $("rack").classList.toggle("kong", back > 0);
+      $("rack").classList.toggle("short", back === 2);
+      $("rack").classList.toggle("shorter", back > 2);
+      $("melds").textContent = back ? text : "";
+      wall(14 + log.filter((t) => t === "摸").length, back);
+      $("move").hidden = true;
+      $("cuts").replaceChildren();
+      function offer(label, move) {
+        $("move").hidden = false;
+        $("move").textContent = label;
+        $("move").onclick = () => act(move);
+      }
+      const [size] = widths([text]);
+      if (size === 13) {
+        offer("摸 · Draw", "摸");
+        $("note").textContent = "Take the next gold tile.";
+        return;
+      }
+      if (size === 15) {
+        $("note").textContent = "自摸！You won on the draw.";
+        return;
+      }
+      if (size !== 14) {
+        $("note").textContent = "The record could not be shaped. Try Chrome.";
+        return;
+      }
+      if (cuts >= 24) {
+        $("note").textContent = "24 discards played. Deal to start again.";
+        return;
+      }
+      // A playable discard leaves 13 slots, a completed kong with its
+      // supplement leaves 14 or a win. Probe the actual font for both.
+      const probes = widths(tiles.flatMap((t) => [text + "打" + t, text + "暗槓" + t + "摸"]));
+      let kong = false;
+      tiles.forEach((t, i) => {
+        if (probes[2 * i] !== 13) return;
+        const b = document.createElement("button");
+        b.className = "ink";
+        b.textContent = t;
+        b.setAttribute("aria-label", "Discard " + t);
+        b.title = "打" + t;
+        b.onclick = () => act("打" + t);
+        $("cuts").append(b);
+        if ([14, 15].includes(probes[2 * i + 1])) {
+          kong = true;
+          offer("暗槓" + t + " · Kong", "暗槓" + t + "摸");
+        }
+      });
+      $("note").textContent = kong
+        ? "Draw from the back, or discard below."
+        : "打邊隻？ Pick a tile to discard.";
+    }
+    function deal() {
+      seed = $("seed").value;
+      log = [];
+      render();
+    }
+    $("deal").onsubmit = (e) => {
+      e.preventDefault();
+      deal();
+    };
+    $("undo").onclick = () => {
+      log.pop();
+      render();
+    };
+    document.fonts
+      .load("100px Wall", "開枱133摸")
+      .then(() => {
+        unit = widths(["一萬"])[0];
+        deal();
+      })
+      .catch(() => ($("note").textContent = "Could not load maa4zoek3 Wall."));
+  </script>
+</html>
