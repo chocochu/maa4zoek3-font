@@ -14,3 +14,9 @@ __pycache__/
 /web/dist/
 
 node_modules/
+
+# Local developer demos and the independent font test fixtures.
+/experiments/table/maa4zoek3Table.ttf
+/experiments/table/maa4zoek3Table.woff2
+/experiments/wall/maa4zoek3Wall.ttf
+/experiments/wall/maa4zoek3Wall.woff2

@@ -57,10 +57,6 @@ Use `bun run build:web` to create a standalone static site in `web/dist/`. Run `
 
 The page opens in Cantonese. Select **English** in the header, then **Play**. The walkthrough loads each move into the playground. Select **Board** to switch to Wide and **Wide** to switch back without losing your moves. **Sort** toggles the sorting command in the input. The interactive page uses JavaScript. With scripts disabled, open the [standalone style samples](examples/web.html) and [command reference](docs/en/commands.md).
 
-- [打邊隻？](examples/play.html) · Find winning draws in three discard puzzles.
-- [牌譜重溫](examples/record.html) · Replay a hand, change a discard and compare scores.
-- [四方城](experiments/table/README.en.md) and [開枱](experiments/wall/README.en.md) · Separate experiments with replay controls and shuffled walls.
-
 ## Rules and limits
 
 **Play is experimental.** Each line plays one 136-tile hand without flowers, dealer rotation or cumulative scores. Robbing a kong and liability payments are unsupported. On a blank line, use three or six digits after `開枱` or `play`.

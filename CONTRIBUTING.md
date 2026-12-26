@@ -21,7 +21,13 @@ bun run test
 - `bun run check` 先產生翻譯用嘅型別，再跑 `bun fmt --check`、`bun check` 同 `bun lint`。想直接改好格式就用 `bun fmt`。
 - `bun run test` 會跑網頁指令測試、字體測試同六個模型。想分開跑，可以用 `bun run test:web`、`bun run test:fonts` 或者 `bun run test:models`。
 
-第一次編譯字體會下載兩款指定咗 Git 版本嘅字體。下載完會核對 SHA-256，之後就用返 `.cache/` 入面嘅檔案。用 `bun run build:fonts` 可以重新產生 TTF、WOFF2、[牌名對照表](web/src/tiles.ts) 同「開枱」「四方城」兩款實驗字體。測試會用「開枱」核對每隻牌嘅數目。CI 會重新編譯全部字體，檢查有冇檔案未更新。
+### 自動產生嘅檔案
+
+第一次編譯字體會下載兩款指定咗 Git 版本嘅字體。下載完會核對 SHA-256，之後就用返 `.cache/` 入面嘅檔案。
+
+- `bun run build:fonts` 會喺 `fonts/` 產生公開下載嘅 TTF 同 WOFF2。[tiles.py](maa4zoek3/tiles.py) 亦會寫入[網頁詞表](web/src/tiles.ts)同[離線示範用嘅程式](examples/tiles.js)。要改就改編譯器，重新產生檔案再一齊 commit。CI 會重新編譯，檢查有冇差異。
+- `bun run build:experiments` 會喺本機編譯[開枱](experiments/wall/README.md)同[四方城](experiments/table/README.md)。呢四個字體檔唔會放入 Git 或者網頁。跑字體測試同模型嗰陣，缺少或者過咗期嘅示範字體會自動編譯，方便用「開枱」獨立核對每隻牌嘅數目。
+- 喺 [pyproject.toml](pyproject.toml) 設定發佈版本。字體版本小數點後面第一位係次版本，跟住兩位係修訂號，所以 1.7.0 會寫成 1.700。
 
 ### 改網頁同文件
 

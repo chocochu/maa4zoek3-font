@@ -22,7 +22,10 @@ jobs:
       - id: discover
         run: echo "models=$(bun run test:models --list)" >> "$GITHUB_OUTPUT"
       - run: bun run build:fonts
-      - run: git diff --exit-code -- fonts examples/tiles.js web/src/tiles.ts experiments
+      - name: Check generated fonts and vocabularies against Git
+        run: |
+          git diff --exit-code
+          test -z "$(git ls-files --others --exclude-standard)"
       - run: bun run test:fonts
 
   models:

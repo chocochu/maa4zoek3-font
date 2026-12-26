@@ -20,7 +20,7 @@ The first line gets 1番 for 門前清. The second adds 門風 but falls short o
 
 ## Replay a hand
 
-Open [牌譜重溫](../../examples/record.html) or set a single line of text in maa4zoek3. Start with 14 tiles, then alternate 打 (discard) and 摸 (draw). With 13 tiles, draw or claim first. These records produce the same hand.
+Set a single line of text in maa4zoek3. Start with 14 tiles, then alternate 打 (discard) and 摸 (draw). With 13 tiles, draw or claim first. These records produce the same hand.
 
 ```
 一萬二萬三萬四筒五筒六筒二索三索九索中中中發發打九索摸北打北摸四索

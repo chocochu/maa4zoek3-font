@@ -2,7 +2,9 @@
 
 [廣東話](README.md)
 
-Open [index.html](index.html) in Chrome or set a single, unbroken line of text in [maa4zoek3 Wall](maa4zoek3Wall.ttf). Use three or six digits, including leading zeroes. Changing a digit changes the deal. Copying the record preserves it.
+Run `bun run build:experiments` at the repository root to create the local TTF and WOFF2.
+
+Open [index.html](index.html) in Chrome or set a single, unbroken line of text in maa4zoek3 Wall (`maa4zoek3Wall.ttf`). Use three or six digits, including leading zeroes. Changing a digit changes the deal. Copying the record preserves it.
 
 | Text | Result |
 | --- | --- |

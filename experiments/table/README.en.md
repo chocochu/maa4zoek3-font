@@ -2,7 +2,9 @@
 
 [廣東話](README.md)
 
-Open [maa4zoek3 Table](index.html) or use the separate [variable font](maa4zoek3Table.ttf). Try **Play**, drag the turn slider, change seats or enable **Reveal all**. The sample is a scripted 84-turn record. Press **Deal** for a new table, starting with East.
+Run `bun run build:experiments` at the repository root to create the local TTF and WOFF2.
+
+Open [maa4zoek3 Table](index.html) or use the separate variable font (`maa4zoek3Table.ttf`). Try **Play**, drag the turn slider, change seats or enable **Reveal all**. The sample is a scripted 84-turn record. Press **Deal** for a new table, starting with East.
 
 Each turn, press **Draw** to preview the next tile from the current seat. Tap a tile along the bottom to discard it and put the draw in its place. **Discard draw** throws the new tile instead. Changing an earlier discard keeps all later slot choices. **Restore** returns to the original line and turn.
 

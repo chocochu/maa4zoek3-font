@@ -1106,12 +1106,6 @@ footer strong {
   aside nav a {
     font-size: 15px;
   }
-  footer.wrap {
-    gap: 16px;
-  }
-  footer strong {
-    width: 100%;
-  }
 }
 @media (max-width: 410px) {
   .modes svg {

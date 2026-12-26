@@ -2,7 +2,9 @@
 
 [English](README.en.md)
 
-用 Chrome 打開[牌牆示範](index.html)，或者用 [maa4zoek3 Wall](maa4zoek3Wall.ttf) 喺同一行打低成段牌譜。局號用三位或者六位數字，開頭嘅零都要打。改一個數字就會洗過副牌，複製成行字就可以重現同一局。
+先喺專案根目錄跑 `bun run build:experiments`，喺本機產生 TTF 同 WOFF2。
+
+用 Chrome 打開[牌牆示範](index.html)，或者用 maa4zoek3 Wall (`maa4zoek3Wall.ttf`) 喺同一行打低成段牌譜。局號用三位或者六位數字，開頭嘅零都要打。改一個數字就會洗過副牌，複製成行字就可以重現同一局。
 
 | 打呢行 | 會見到乜？ |
 | --- | --- |

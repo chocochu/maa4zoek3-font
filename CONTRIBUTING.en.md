@@ -21,7 +21,13 @@ bun run test
 - `bun run check` generates the translation types, then runs `bun fmt --check`, `bun check` and `bun lint`. Use `bun fmt` to apply formatting.
 - `bun run test` runs the web command tests, font checks and six models. Run each suite separately with `bun run test:web`, `bun run test:fonts` or `bun run test:models`.
 
-The first font build fetches two upstream fonts at pinned commits and verifies their SHA-256 digests. Subsequent builds reuse `.cache/`. Run `bun run build:fonts` to rebuild the TTF, WOFF2, [tile vocabulary](web/src/tiles.ts) and independent wall and table fonts. The tests use the wall font to cross-check tile inventory. CI rebuilds the fonts and checks for stale outputs.
+### Generated files
+
+The first font build downloads two pinned artwork sources and verifies their SHA-256 digests. Later builds reuse `.cache/`.
+
+- `bun run build:fonts` builds the public TTF and WOFF2 in `fonts/`. [tiles.py](maa4zoek3/tiles.py) also writes [the site vocabulary](web/src/tiles.ts) and [the offline examples’ script](examples/tiles.js). Edit the compiler and commit the regenerated files. CI rebuilds and checks for a clean tree.
+- `bun run build:experiments` builds [Wall](experiments/wall/README.en.md) and [Table](experiments/table/README.en.md) for local use. Git and the website exclude these four binaries. Font and model checks prepare missing or stale demo fonts automatically. The wall provides an independent inventory check.
+- Set the release version in [pyproject.toml](pyproject.toml). The font revision uses one minor digit and two patch digits, so 1.7.0 becomes 1.700.
 
 ### Landing page
 

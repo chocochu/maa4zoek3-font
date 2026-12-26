@@ -261,9 +261,6 @@ function Footer({ t }: Copy) {
   return (
     <footer class="wrap">
       <strong>麻雀體 · maa4zoek3</strong>
-      <a href="examples/play.html">{t("home_puzzles")} ↗</a>
-      <a href="examples/record.html">{t("home_replay")} ↗</a>
-      <a href="experiments/table/index.html">{t("home_table")} ↗</a>
       <a href="#top">{t("home_top")} ↑</a>
     </footer>
   );

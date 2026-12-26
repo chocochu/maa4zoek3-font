@@ -13,5 +13,7 @@ if (!models.length) throw new Error("No TLA-Py models found");
 if (Bun.argv.includes("--list")) {
   console.log(JSON.stringify(models));
 } else {
+  // Build the shared wall once before the independent suites start.
+  await $`bun run ensure:experiments`;
   await $`bun run --parallel ${models.map((name) => `test:${name}`)}`;
 }
