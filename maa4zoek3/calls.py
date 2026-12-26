@@ -171,7 +171,7 @@ def inventory():
     yield "lookup EndStock { lookupflag 0; sub @fifth by @tiles; sub @ref by @tiles; sub @auditOps by @ops; } EndStock;"
 
 
-def moves(tiles, put_blank, turns, before_move=()):
+def moves(tiles, put_blank, turns):
     for g in [*AUDIT_MARKS, "removed", "ack", *[f"cut{i}" for i in range(34)]]:
         put_blank(g)
     defs = [
@@ -242,8 +242,6 @@ def moves(tiles, put_blank, turns, before_move=()):
     # A kong takes at most four passes. Four groups add at most 16
     # ingredient removals to the normal discard budget.
     for turn in range(turns + 16):
-        for n, rule in enumerate(before_move):
-            steps.append(f"lookup PreMove{turn}_{n} {{ {rule} }} PreMove{turn}_{n};")
         steps += [
             f"lookup Arm{turn} {{ lookupflag 0;",
             "ignore sub " + "@rack " * 14 + "uni6478' @tiles [uni6253 @own];",

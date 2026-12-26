@@ -69,9 +69,10 @@ The web keyboard was exercised in Safari on an iOS 27.3 simulator. Installing th
 
 **Browser compatibility.** Chromium 158 on Linux and Chrome 159 on macOS displayed the live game. In headless Chromium 161.0.8219.4 on both platforms, deal 033 showed the frame without the tiles. If the hand is missing, reopen the same URL in another browser.
 
-Put [maa4zoek3.woff2](../../fonts/maa4zoek3.woff2) and [maa4zoek3.css](../../fonts/maa4zoek3.css) together in your site's `fonts/` directory. Add this line to your HTML `<head>`.
+Put [maa4zoek3.woff2](../../fonts/maa4zoek3.woff2) and [maa4zoek3.css](../../fonts/maa4zoek3.css) together in your site's `fonts/` directory. Add these tags to your HTML `<head>`. Use the preload only when tiles are visible on first load.
 
 ```html
+<link rel="preload" href="fonts/maa4zoek3.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="fonts/maa4zoek3.css">
 ```
 

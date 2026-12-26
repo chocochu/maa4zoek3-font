@@ -167,17 +167,12 @@ def priority_and_replay() -> bool:
         assert actual == shape(start + "睇牌")[0], line
     move = "" if undone else choice
     if move.endswith("碰") and move != call:
-        # Naming a seat selects its discard before validation. The error
-        # screen can show that point in the turn. No tile may transfer,
-        # and undo above must restore even the later seats' draws.
-        assert "invalid" in actual and not any(
-            g.startswith(("bill", "out", "finish")) for g in actual
-        ), line
-        before = shape(start + "睇牌")[0]
-        for prefix in ("face", "open", "meld"):
-            assert [g for g in actual if g.startswith(prefix)] == [
-                g for g in before if g.startswith(prefix)
-            ], line
+        # A rejected claim changes only the error indicator, even if
+        # the named seat played earlier, has yet to draw or was skipped.
+        assert "invalid" in actual, line
+        assert ["offset" if g == "invalid" else g for g in actual] == shape(
+            start + "睇牌"
+        )[0], line
         return True
     win = _winner(move)
     exhausted = case == "last" and minimum > 1
@@ -196,7 +191,7 @@ def priority_and_replay() -> bool:
     assert results == ([win] if win else []), (line, results, win)
     expected = []
     if not win and not exhausted:
-        if move in ("", "埋單"):
+        if move in ("", "埋單", "北食糊"):
             if case in ("two_wins", "last") and minimum <= 1:
                 expected = ["live3mayWin"]
             elif hint:
@@ -207,7 +202,7 @@ def priority_and_replay() -> bool:
     assert seen == expected, (line, seen, expected)
     invalid = not win and (move in ("埋單", "北食糊") or (exhausted and move == "摸"))
     assert ("invalid" in actual) == invalid, line
-    if invalid and move == "埋單":
+    if invalid:
         assert ["offset" if g == "invalid" else g for g in actual] == shape(
             start + "睇牌"
         )[0], line

@@ -14,9 +14,7 @@ def pack_history(ctx, replay):
     # Each turn contributes a draw and discard (two symbols each).
     # A kong can add its declaration and supplement. Each of the four
     # sets can add two symbols, plus the final draw and settlement.
-    # A claim may also check two earlier offers (two symbols
-    # apiece) and a count of the passes the player actually made.
-    depth = 13 + 4 * MAX_DISCARDS + (2 + 5) * 4 + 4
+    depth = 13 + 4 * MAX_DISCARDS + 4 * 4 + 4
     ctx.field("turnError")
     ctx.emit("Reject", ["sub gather' badTurn by turnError gather;"], "gather badTurn")
     ctx.erase("ClearTurn", "badTurn")
@@ -133,7 +131,7 @@ def rollback(ctx):
             f"sub {tail} [uni6478 bonus]' by skippedDraw;",
             f"sub {tail} uni6253' by unplayedCut;",
             f"sub {tail} uni932F' @tiles by unplayedCut;",
-            f"sub {tail} [@input @rack checkWin pay0 pay1 pay2 pay3 @passTiles needOnePass needTwoPass]' by skippedMove;",
+            f"sub {tail} [@input @rack checkWin pay0 pay1 pay2 pay3]' by skippedMove;",
         ],
     )
     ctx.definitions.extend(

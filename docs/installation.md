@@ -69,9 +69,10 @@
 
 **瀏覽器兼容性。** Linux 嘅 Chromium 158 同 macOS 嘅 Chrome 159 都顯示到牌局。兩邊用無頭模式測試 Chromium 161.0.8219.4，第 033 局都只見牌枱，唔見手牌。遇到呢個情況，可以用另一個瀏覽器開返同一條網址。
 
-將 [maa4zoek3.woff2](../fonts/maa4zoek3.woff2) 同 [maa4zoek3.css](../fonts/maa4zoek3.css) 放喺網站同一個 `fonts/` 資料夾。喺 HTML 嘅 `<head>` 加呢行。
+將 [maa4zoek3.woff2](../fonts/maa4zoek3.woff2) 同 [maa4zoek3.css](../fonts/maa4zoek3.css) 放喺網站同一個 `fonts/` 資料夾。喺 HTML 嘅 `<head>` 加呢兩行。打開網頁就見到麻雀牌嘅話，先至需要第一行預載字體。
 
 ```html
+<link rel="preload" href="fonts/maa4zoek3.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="fonts/maa4zoek3.css">
 ```
 

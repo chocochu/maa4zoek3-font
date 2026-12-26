@@ -97,7 +97,11 @@ def check_versions():
 def verify():
     check_versions()
     with TTFont(FONT) as ttf, TTFont(FONT.with_suffix(".woff2")) as web:
+        assert ttf["post"].formatType == 2.0
+        assert web["post"].formatType == 3.0
+        assert ttf["maxp"].numGlyphs == web["maxp"].numGlyphs
         for tag in (
+            "cmap",
             "name",
             "fvar",
             "MVAR",

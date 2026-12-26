@@ -421,7 +421,6 @@ def order_hand(tiles, put_blank):
 def compile_hand(
     put_blank,
     *,
-    before_move=(),
     after_moves=(),
     after_score=(),
     extra_marks="",
@@ -465,7 +464,7 @@ def compile_hand(
         + extra_marks
         + "], ; } GDEF;",
     ]
-    lookups, moves = compile_moves(tiles, put_blank, MAX_DISCARDS, before_move)
+    lookups, moves = compile_moves(tiles, put_blank, MAX_DISCARDS)
     std_defs, standard = solver(put_blank)
     seq_defs, sequences = solver(put_blank, True)
     limits = []

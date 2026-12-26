@@ -2,7 +2,7 @@
 
 from ..game import TILES
 from ..table import join, series
-from .emitter import WALL_SIZE
+from .emitter import REVIEW, WALL_SIZE
 
 
 def request_tiles(ctx):
@@ -56,9 +56,6 @@ def request_tiles(ctx):
         hBill="pay0",
         alert="uni932F",
         overDraw="uni932F",
-        skipped="checkOffer",
-        needOne="needOnePass",
-        needTwo="needTwoPass",
     )
     for name in replay:
         ctx.field(name)
@@ -125,7 +122,7 @@ def request_tiles(ctx):
             "sub Ldofinish by hSelf;",
             "sub Ldobill by hBill;",
             "sub tailRecord by gather;",
-            "sub preEnd by gather poll0 poll1 poll2 reviewTurn;",
+            f"sub preEnd by {REVIEW};",
         ]
         + [
             f"sub Ldoplay{t} by hCut history{t} thrown0_{t} take1 take2 take3;"

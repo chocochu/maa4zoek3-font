@@ -488,16 +488,7 @@ def position_matches() -> bool:
         rejected = shape(line + "睇牌")[0]
         assert "invalid" in rejected, line
         inventory(line, rejected)
-        # A rejected win replaces the call prompts with 錯. The discard
-        # must stay in its river, even though moving it conserves 136 tiles.
-        expected = names
-        if wrong.endswith("食糊"):
-            expected = [
-                g
-                for g in names
-                if not g.startswith(("live", "may", "passHint", "drawHint"))
-            ]
-        assert ["offset" if g == "invalid" else g for g in rejected] == expected, line
+        assert ["offset" if g == "invalid" else g for g in rejected] == names, line
         assert shape(line + "返去睇牌")[0] == names, line
         if full:
             for tail in ("摸打一萬摸", "暗槓一萬打一萬摸"):

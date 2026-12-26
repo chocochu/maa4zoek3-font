@@ -1,5 +1,6 @@
 """Check one decision window against the compiled font using tla-py's Python engine."""
 
+from itertools import takewhile
 from typing import Literal
 
 from tests.test_game import inventory, shape
@@ -139,15 +140,12 @@ def decision_matches_font() -> bool:
         return False
     expected = _expected(moves)
     if expected is None:
-        # Passing or attempting an illegal call cannot add a tile to East,
-        # including when the shape wins but misses the configured minimum.
-        before = shape(_record(()) + " v")[0]
-        assert [g for g in names if g.startswith("face")] == [
-            g for g in before if g.startswith("face")
-        ], record
-        return "invalid" in names and not any(
-            g.startswith(("finish", "bill", "printedfaan", "plus")) for g in names
-        )
+        # Remove only the rejected declaration. Earlier passes still count.
+        passes = takewhile(lambda key: key == "pass", moves)
+        before = shape(_record(passes) + " v")[0]
+        assert "invalid" in names, record
+        assert ["offset" if g == "invalid" else g for g in names] == before, record
+        return True
     watched = (
         "remain",
         "live",

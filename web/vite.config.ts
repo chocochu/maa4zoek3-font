@@ -3,6 +3,7 @@ import { preact } from "@preact/preset-vite";
 import { defineConfig } from "vite";
 import { viteStaticCopy } from "vite-plugin-static-copy";
 import { guides } from "./content.ts";
+import { fontDelivery } from "./font.ts";
 
 export default defineConfig({
   base: "./",
@@ -17,6 +18,7 @@ export default defineConfig({
       emitTsDeclarations: true,
     }),
     guides(),
+    fontDelivery(),
     // Keep the same relative URLs for downloads and the standalone examples.
     viteStaticCopy({
       targets: [

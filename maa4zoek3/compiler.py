@@ -26,7 +26,6 @@ from .layout import layout
 from .offers import decisions
 from .runtime import replay
 from .runtime.board import place_table, resume
-from .runtime.claims import pass_rules
 from .runtime.commands import opening
 from .runtime.emitter import Emitter
 from .runtime.wins import checks
@@ -235,7 +234,6 @@ def program(a):
     )
     live = Emitter(put, group, stage, commands)
     plans = replay(live)
-    pass_checks = pass_rules(live)
     stage("CleanShow", ["sub [doshow dosort] by NULL;"])
     put("rackStart", True)
     put("checkWin")
@@ -275,7 +273,6 @@ def program(a):
     hand = compile_hand(
         put,
         configured=True,
-        before_move=pass_checks,
         after_moves=steps,
         after_score=settle,
         extra_marks=" @inks " + join(marks),

@@ -45,6 +45,8 @@ def main():
         output = ROOT / "fonts"
         output.mkdir(exist_ok=True)
         font.save(output / f"{FAMILY}.ttf")
+        # Keep glyph names for desktop debugging. Browser layout uses glyph IDs.
+        font["post"].formatType = 3.0
         font.flavor = "woff2"
         font.save(output / f"{FAMILY}.woff2")
     if args.experiments or args.demos_only or args.ensure_demos:

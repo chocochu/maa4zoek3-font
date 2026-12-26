@@ -8,6 +8,7 @@ from ..game import SEATS
 from ..table import series
 
 CONTESTS = [(p, q) for p in SEATS for q in SEATS if p != q]
+REVIEW = "gather poll0 poll1 poll2 reviewTurn"
 WALL_SIZE = 136 - 4 * 13
 RUNS = [k for k in GROUPS if k.startswith("ch")]
 

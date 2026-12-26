@@ -21,8 +21,8 @@
 
 1. [compiler.py](../maa4zoek3/compiler.py) 讀設定、預洗牌同開局指令。先認簡寫同處理「返去」，再交畀 [commands.py](../maa4zoek3/runtime/commands.py) 檢查出牌次序。
 2. [wall.py](../maa4zoek3/runtime/wall.py) 派 52 隻牌，預留牌頭摸牌同牌尾補牌嘅位置。[turns.py](../maa4zoek3/runtime/turns.py) 試排各家打出嚟嘅牌。每次對手嗌牌，[game.py](../maa4zoek3/game.py) 都要重新計過之後邊家摸邊隻。
-3. 趁打出嚟嗰隻牌仲喺度，[wins.py](../maa4zoek3/runtime/wins.py) 先檢查有邊家可以食糊。[claims.py](../maa4zoek3/runtime/claims.py) 核對邊家出牌、牌面同之前過咗幾次。[history.py](../maa4zoek3/runtime/history.py) 整理東家嘅指令，交畀手牌程式重播。
-4. [hand.py](../maa4zoek3/hand.py) 每步都會檢查之前過咗嘅機會。重播完，嗌錯牌就要還返隻牌，槓錯就要退返補牌。剩低嘅機會決定下一步有咩提示。
+3. [claims.py](../maa4zoek3/runtime/claims.py) 會核對邊家打咗邊隻牌、東家當時手上有咩牌，同埋之前過咗邊幾隻。嗌錯牌就會補返跳過咗嘅摸牌步驟，保留原本嘅提示，再加個「錯」字。例如喺 `開枱000482摸打北` 後面加 `南碰`，牌牆一樣剩返 81 隻。
+4. 趁打出嚟嗰隻牌仲喺牌河，[wins.py](../maa4zoek3/runtime/wins.py) 先決定邊家食糊。[history.py](../maa4zoek3/runtime/history.py) 整理東家嘅指令，交畀 [hand.py](../maa4zoek3/hand.py) 重播。重播嗰陣發現有一步行唔到，就會退返嗰步打出嚟嘅牌或者補咗嘅牌。
 5. [board.py](../maa4zoek3/runtime/board.py) 排好手牌同牌河。[settlement.py](../maa4zoek3/runtime/settlement.py) 將贏家嘅牌交畀同一套手牌程式計番。計完番先可以揀啱張單。
 
-要睇清楚每組規則幾時生效，跟住 `program()` 入面嘅 `before`、`before_move`、`after_moves` 同 `after_score` 睇。Python 產生規則嘅次序同排字時執行嘅次序可以唔同。搬完規則，重新編譯，比對輸出，再跑[字體同模型測試](../CONTRIBUTING.md)。
+要睇清楚每組規則幾時生效，跟住 `program()` 入面嘅 `before`、`after_moves` 同 `after_score` 睇。Python 產生規則嘅次序同排字時執行嘅次序可以唔同。搬完規則，重新編譯，比對輸出，再跑[字體同模型測試](../CONTRIBUTING.md)。

@@ -1,10 +1,8 @@
 """Emit the live game in replay order. See docs/en/compiler.md."""
 
-from functools import partial
-
 from ..game import SEATS, plan_calls
 from ..table import join
-from .claims import route_claims, verify_claims
+from .claims import pass_rules, route_claims, validate_requests, verify_claims
 from .commands import read_commands
 from .emitter import Emitter
 from .history import pack_history
@@ -22,14 +20,7 @@ def replay(ctx: Emitter):
         ctx.field(f"extraDraw{q}")
         ctx.field(f"shift{q}")
     project_round(ctx, 0)
-    plans = plan_calls(
-        calls,
-        ctx.field,
-        ctx.group,
-        ctx.emit,
-        ctx.definitions,
-        partial(project_round, ctx),
-    )
+    plans = plan_calls(ctx, calls, project_round, validate_requests)
     ctx.erase(
         "Sources",
         join(f"give{q} take{q}" for q in range(4))
@@ -38,6 +29,7 @@ def replay(ctx: Emitter):
     )
     views(ctx)
     opponent_wins(ctx, plans)
+    pass_rules(ctx)
     # Remember the source before removing any intermediary bot discard.
     # Otherwise South's claimed tile can make the next meld look like East's.
     ctx.field("claimedEast")

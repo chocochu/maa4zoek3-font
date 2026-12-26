@@ -60,13 +60,21 @@ COLORS = [
 ]
 WIDTH = 744
 glyphs, metrics, layers = {}, {}, {}
+outlines = {}
 
 
-def put(name, pen, advance=0):
+def put(name, pen, advance=0, *, share=False):
     g = pen.glyph()
     g.recalcBounds(glyphs)
+    # Only unnamed paint layers are interchangeable. A game token can
+    # carry different state even if it has exactly the same outline.
+    if share and not g.isComposite():
+        original = outlines.setdefault(g.compile(None, recalcBBoxes=False), name)
+        if original != name:
+            return original
     glyphs[name] = g
     metrics[name] = (advance, getattr(g, "xMin", 0))
+    return name
 
 
 def box(p, x, y, w, h, r):
@@ -117,8 +125,7 @@ def layer(stack, color):
 def finish(stack):
     parts = []
     for pen, color in stack:
-        name = f"part{len(glyphs)}"
-        put(name, pen)
+        name = put(f"part{len(glyphs)}", pen, share=True)
         parts.append((name, color))
     return parts
 
@@ -394,7 +401,7 @@ def make_groups():
             face = f"face{t}"
             mono.addComponent(face, transform)
             for part, color in layers[face]:
-                key = part, transform
+                key = part, color, transform
                 if key not in parts:
                     pen = TTGlyphPen(glyphs)
                     pen.addComponent(part, transform)

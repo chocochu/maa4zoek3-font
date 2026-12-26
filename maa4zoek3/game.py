@@ -12,7 +12,8 @@ def keep_draw(seat, tile):
     return tile // 9 == seat - 1
 
 
-def plan_calls(calls, field, group, emit, definitions, project_round):
+def plan_calls(ctx, calls, project_round, validate_requests):
+    field, group, emit = ctx.field, ctx.group, ctx.emit
     # A bot looks for a scoring set or an inside wait in its chosen
     # suit while its opening hand is intact. Once it swaps a tile it
     # commits to building its suit. One call per seat bounds rewrites.
@@ -41,7 +42,9 @@ def plan_calls(calls, field, group, emit, definitions, project_round):
     # Track a conservative superset of East's loose faces so far.
     def define(label, lines, visible=None):
         flag = f"lookupflag UseMarkFilteringSet [{visible}];" if visible else ""
-        definitions.append(f"lookup {label} {{ {flag} " + join(lines) + f" }} {label};")
+        ctx.definitions.append(
+            f"lookup {label} {{ {flag} " + join(lines) + f" }} {label};"
+        )
 
     for t in TILES:
         nearby = [t]
@@ -122,16 +125,13 @@ def plan_calls(calls, field, group, emit, definitions, project_round):
             f"AfterOpen{q}",
             [f"sub prefer{q}_{t} by picked{q}_{t} thrown{q}_{t};" for t in TILES],
         )
+
     # Project with the same wall and discard rules after each accepted
     # call. Only the earliest new claim is certain on any one pass.
     # Only interrupt the first response to East or a discard in the
     # chain. After a discard stands, resume ordinary seat order: East's
     # decision window can still contain South, West and North in order.
-    for n in range(len(SEATS)):
-
-        def step(label, lines, mask=None, n=n):
-            emit(f"Plan{n}" + label, lines, mask)
-
+    def choose(step):
         step(
             "Offers",
             [
@@ -212,6 +212,18 @@ def plan_calls(calls, field, group, emit, definitions, project_round):
                 [f"sub take{q}' [{req}] by NULL;"],
                 f"take{q} @liveRequests @thrown0_ take0",
             )
+
+    for n in range(len(SEATS) + 1):
+
+        def step(label, lines, mask=None, n=n):
+            emit(f"Plan{n}" + label, lines, mask)
+
+        # The final projection restores any draws suppressed by a rejected
+        # East claim, using the same wall, swaps and kong replacements.
+        if n == len(SEATS):
+            validate_requests(ctx, calls)
+        else:
+            choose(step)
         step("SetAside", [f"sub give{q} @held{q}_' by @dealt{q}_;" for q in range(4)])
         step(
             "Reset",
@@ -223,7 +235,7 @@ def plan_calls(calls, field, group, emit, definitions, project_round):
             + [f"sub @seed{i}_ by @digit{i};" for i in range(6)],
         )
         step("Return", [f"sub @dealt{q}_ by @held{q}_;" for q in range(4)])
-        project_round(n + 1)
+        project_round(ctx, n + 1)
         for q in SEATS:
             # The opening hand is still intact. A pung or chow discards
             # the spare held aside above. A kong draws from the tail.
@@ -239,7 +251,7 @@ def plan_calls(calls, field, group, emit, definitions, project_round):
                     for key in plans[q]
                     if not key.startswith("k")
                 ]
-                if n + 1 < len(SEATS)
+                if n < len(SEATS)
                 else [f"sub dropAfter{q} by NULL;"],
             )
             step(

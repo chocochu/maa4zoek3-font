@@ -39,6 +39,8 @@ Run `bun dev` from the repository root. Vite loads [the entry point](web/src/mai
 
 Run `bun run build:web` to build the site and `bun run preview` to serve it locally. Copy the contents of `web/dist/` to a static host. Git ignores this generated folder.
 
+The production page preloads the same hashed WOFF2 URL as the stylesheet. Vite preview and the generated `web/dist/_headers` give only that URL a one-year immutable cache lifetime. If your host ignores `_headers`, apply its rule in the host configuration, including any deployment path prefix. Keep the HTML and stable `fonts/` downloads revalidatable.
+
 CI builds both languages and checks message keys and placeholders. CI runs each TLA-Py model in a separate job.
 
 ### Build the release ZIPs
@@ -60,7 +62,7 @@ Local runs and CI discover the same files with `bun run test:models --list`. For
 | [`bun run test:settlement`](tests/model_settlement.py) | Reads the four signed amounts from each receipt’s colour layers. Checks all 16 winner and payer pairs at 0–13番 plus 流局. Replays 11 games to verify receipt selection, unchanged tiles and undo. |
 | [`bun run test:rules`](tests/model_rules.py) | Tests 220 combinations of four minimums, eleven caps and five round settings. Checks both languages, the initial deal, the final hands and rivers of an exhausted wall, a chain of calls and a wind-dependent win. |
 
-The turn model tries every distinct legal East discard at selected positions after a call or draw on six deals. Elsewhere it uses a smaller selection of discards. Try `開枱001484摸打四萬` to see North’s 槓 take precedence over South’s 上, then type `北碰` to claim North’s 東. An invalid seat-specific pung can display an earlier discard while 錯 is visible. The model checks tile inventory, unchanged melds and East’s tiles, and full restoration after undo. A successful run covers only the positions and choices defined in each model.
+The turn model tries every distinct legal East discard at selected positions after a call or draw on six deals. Elsewhere it uses a smaller selection of discards. Try `開枱001484摸打四萬` to see North’s 槓 take precedence over South’s 上, then type `北碰` to claim North’s 東. The interruptions model checks that naming the wrong seat for 碰 changes only the 錯 indicator. It compares the entire board, including hidden tiles, wall count and prompts, then checks undo. A successful run covers only the positions and choices defined in each model.
 
 ## Making a change
 

@@ -381,15 +381,30 @@ def rule_cases():
         ), line
         assert play(line + " u") == play(start), line
 
-    # The requested discard stays in its river if the rack rejects a claim.
-    for call, tile in [
-        ("sk", "river1_22"),
-        ("wp", "river2_8"),
-        ("pass sp", "river1_22"),
+    # A rejected claim must neither rewind the turn nor reveal a later
+    # discard. Include passes, a replacement, a skipped seat and a revisit.
+    for start, call in [
+        ("play033 d x1m", "sk"),
+        ("play033 d x1m", "wp"),
+        ("play033 d x1m pass", "sp"),
+        ("play043 d x7m pass", "wp"),
+        ("play144 d x3m pass", "nk"),
+        ("play033 d x1m", "wwin"),
+        ("開枱000482摸打北", "南食糊"),
+        ("play009091 d x4m pass pass", "wp"),
+        ("play000062 d x5m", "c7m8m9m"),
+        ("開枱001484摸打四萬", "南槓"),
+        ("開枱008003摸打六萬", "西碰"),
+        ("開枱000482摸打北", "南碰"),
+        ("開枱698983摸打二萬", "南碰"),
     ]:
-        line = "play033 d x1m " + call
-        inventory(line, play(line + " v", "invalid", tile))
-        assert play(line + " u") == play(line.rsplit(" ", 1)[0])
+        line = start + " " + call
+        for view in ("", " v", " sort v"):
+            before = play(start + view)
+            rejected = play(line + view, "invalid")
+            assert ["offset" if g == "invalid" else g for g in rejected] == before, line
+            assert play(line + " u" + view) == before, line
+        inventory(line, play(line + " v", "invalid"))
 
     # Never let a premature win, settlement or pass silently change the board.
     for start, suffix in [
@@ -415,8 +430,11 @@ def rule_cases():
     play(repeat + "南食糊", "printedclaimed")
     assert "live3mayWin" not in play(repeat + "過過", "mayChow")
     play(repeat + "過過上三筒四筒五筒", "meldch11_11")
-    for passes in ("", "過過"):
-        play(repeat + passes + "北食糊", "invalid")
+    for passes in ("", "過", "過過"):
+        rejected = play(repeat + passes + "北食糊", "invalid")
+        assert ["offset" if g == "invalid" else g for g in rejected] == play(
+            repeat + passes
+        )
     # The same win test must run for the decision and the final score.
     orphans = "開枱000049摸打三萬摸打四萬摸打六萬摸打二筒摸打三筒摸打七筒摸打七筒摸打五索摸打五筒摸打東摸打三索摸打六索摸打八萬摸打二索摸打八索摸打五萬摸打南摸打二筒摸打二筒摸打四索"
     play(

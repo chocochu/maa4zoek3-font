@@ -3,7 +3,7 @@
 from ..calls import GROUPS
 from ..game import SEATS, TILES
 from ..table import join
-from .emitter import RUNS
+from .emitter import REVIEW, RUNS
 
 
 def route_claims(ctx):
@@ -49,51 +49,221 @@ def route_claims(ctx):
     return calls
 
 
-def record_passes(ctx, rivers):
-    # The claim ends the opponent sequence. Only earlier discards
-    # can pay for a pass. Queue them before the claim in East's replay.
-    mask = rivers + " @liveRequests passDue"
-    for q in (1, 2):
-        name = f"QueueOffer{q}"
-        ctx.definitions.append(
-            f"lookup {name} {{ "
-            + join(
-                f"sub thrown{q}_{t} by thrown{q}_{t} skipped history{t};" for t in TILES
-            )
-            + f" }} {name};"
-        )
-        ctx.emit(
-            name,
-            [
-                f"sub @thrown{q}_' lookup {name} "
-                + join(f"@thrown{p}_" for p in range(q + 1, last + 1))
-                + " @liveRequests passDue;"
-                for last in range(q + 1, 4)
-            ],
-            mask,
-        )
-    for n, token in [(3, "alert"), (2, "needTwo"), (1, "needOne")]:
-        name = f"ChargePass{n}"
-        ctx.definitions.append(
-            f"lookup {name} {{ "
-            + join(
-                f"sub thrown{q}_{t} by {token} thrown{q}_{t};"
-                for q in SEATS
-                for t in TILES
-            )
-            + f" }} {name};"
-        )
-    ctx.emit(
-        "Charge",
-        [
-            f"sub [@thrown1_ @thrown2_ @thrown3_]' lookup ChargePass{n} @liveRequests "
-            + "passDue " * n
-            + ";"
-            for n in (3, 2, 1)
-        ],
-        mask,
+def claim_sources(calls):
+    """Group every spelling by the actual discard it can take."""
+    sources = {}
+    for name, seat, tag, tile in calls:
+        for t in TILES if tile is None else (tile,):
+            sources.setdefault((seat, t, tag), []).append("request" + name)
+    for (seat, t, tag), keys in sources.items():
+        yield seat, t, tag, join(keys)
+
+
+def repeats(q):
+    # 蘇州過後無艇搭. In one uninterrupted turn the same tile would
+    # complete exactly the same East rack on either discard.
+    for p in range(1, q):
+        gap = join(f"@thrown{j}_" for j in range(p + 1, q))
+        for t in TILES:
+            yield f"thrown{p}_{t} {gap}", f"thrown{q}_{t}"
+
+
+def validate_requests(ctx, calls):
+    # Routing a claim shortens the turn. Check the settled chain before
+    # committing that shorter wall, while the draw requests still exist.
+    ctx.group(
+        "meldRequests",
+        ["request" + name for name, _, op, _ in calls if op != "hWin"],
     )
-    ctx.erase("ClearPass", "passDue")
+    ctx.group("previewRack", [f"tile{t}" for t in TILES])
+    ctx.group("previewSets", [*GROUPS, *[f"lock{t}" for t in TILES]])
+    ctx.field("offerGate")
+    ctx.field("checkedGate")
+    ctx.field("winProbe", 34)
+    ctx.field("passProbe", 34)
+    ctx.field("badProbe")
+    ctx.field("spendLive", 34)
+    ctx.field("matchedSource")
+    ctx.field("cancelled")
+    ctx.field("rejected")
+    ctx.emit(
+        "Missed",
+        [
+            f"sub {earlier} {source} requestLdofinish{q}' by rejected;"
+            for q in (2, 3)
+            for earlier, source in repeats(q)
+        ],
+        "@throws @chosen @liveRequests",
+    )
+    # After the last draw the discard can only be claimed for a win.
+    ctx.emit(
+        "LastClaim",
+        [f"sub progress84 @thrown{q}_ @meldRequests' by rejected;" for q in SEATS],
+        "progress84 @throws @liveRequests",
+    )
+    ctx.emit(
+        "BalanceRack",
+        [
+            f"sub {src}{t} by {src}{t} {dst}{t};"
+            for src, dst in (
+                ("held0_", "tile"),
+                ("picked0_", "tile"),
+                ("thrown0_", "spendLive"),
+            )
+            for t in TILES
+        ],
+    )
+
+    def spend(tiles):
+        return join(f"spendLive{t}" for t in tiles)
+
+    ctx.emit(
+        "PrivateCost",
+        [
+            f"sub {op} history{t}' by history{t} {spend([t] * n)} "
+            + (f"h{t} lock{t} lock{t}" if n == 4 else "")
+            + ";"
+            for t in TILES
+            for op, n in (("hHidden", 4), ("hAdd", 1))
+        ],
+    )
+    costs = []
+    for q, t, tag, keys in claim_sources(calls):
+        if tag == "hWin":
+            costs.append(
+                f"sub thrown{q}_{t}' [{keys}] by thrown{q}_{t} winProbe{t} matchedSource;"
+            )
+            continue
+        meld = {"hPung": f"p{t}", "hKong": f"k{t}"}.get(tag, tag)
+        need = spend(GROUPS[meld][1:])
+        costs.append(
+            f"sub thrown{q}_{t}' [{keys}] by thrown{q}_{t} matchedSource {need} {meld} lock{GROUPS[meld][1]} lock{GROUPS[meld][2]};"
+        )
+    ctx.emit("MeldCost", costs, "@throws @chosen @liveRequests")
+    check_passes(ctx)
+    # A win ends the input. Use the same test as the live offers,
+    # including the minimum, wind and previously exposed sets.
+    ctx.emit("TrialWin", [f"sub winProbe{t} by botOffer{t} play0;" for t in TILES])
+    ctx.emit("CheckTrial", ["sub play0' lookup ScorePassed;"])
+    ctx.emit(
+        "TrialReject",
+        ["sub unavailable by badProbe;", "sub [offered @botOffer] by NULL;"],
+    )
+    ctx.emit(
+        "RejectRequest",
+        [
+            "sub badProbe matchedSource @liveRequests' by rejected;",
+            "ignore sub matchedSource @liveRequests';",
+            "sub @liveRequests' by rejected;",
+        ],
+        "@throws badProbe matchedSource @spendLive @liveRequests",
+    )
+    ctx.erase(
+        "ClearCosts",
+        "matchedSource cancelled @spendLive @previewRack @previewSets badProbe @passProbe offerGate",
+    )
+    restore_turn(ctx)
+
+
+def check_passes(ctx):
+    # Open the rack at each claim with a pass. Until we have checked
+    # that offer, later commands cannot spend the tiles visible here.
+    ctx.emit(
+        "Gate",
+        ["sub matchedSource' @liveRequests passDue by offerGate matchedSource;"],
+        "matchedSource @liveRequests passDue",
+    )
+    for p in (1, 2):
+        ctx.emit(
+            f"ProbeSeat{p}",
+            [
+                f"sub thrown{p}_{t}' "
+                + join(f"@thrown{r}_" for r in range(p + 1, q + 1))
+                + f" offerGate by thrown{p}_{t} passProbe{t};"
+                for t in TILES
+                for q in range(p + 1, 4)
+            ],
+            "@throws @chosen offerGate",
+        )
+    # A later cost consumes one earlier loose copy. Four sweeps cover
+    # every physical copy, even if all four were held before any were used.
+    # The next offer blocks spending across it until its passes are checked.
+    cancel = []
+    for t in TILES:
+        pair = f"tile{t} spendLive{t}"
+        ctx.definitions.append(
+            f"lookup Spend{t} {{ lookupflag UseMarkFilteringSet [{pair} offerGate]; sub {pair} by cancelled; }} Spend{t};"
+        )
+        cancel.append(f"sub tile{t}' lookup Spend{t};")
+    # At most four melds and a final win. Check earlier offers one
+    # at a time so each trial sees only East's rack and one discard.
+    for n in range(5):
+
+        def step(name, lines, visible=None, n=n):
+            ctx.emit(f"Preflight{n}" + name, lines, visible)
+
+        for i in range(4):
+            step(f"Spend{i}", cancel)
+        step(
+            "First",
+            [
+                "ignore sub [offerGate checkedGate] offerGate';",
+                "sub offerGate' by checkedGate;",
+            ],
+            "offerGate checkedGate",
+        )
+        for i in (1, 0):
+            step(
+                f"Pass{i}",
+                ["sub @passProbe' " + "@passProbe " * i + "checkedGate by @passTiles;"],
+                "@passProbe checkedGate offerGate",
+            )
+            step(f"Pair{i}", ["sub @passTiles' lookup CheckPassed;"])
+            step(f"Score{i}", ["sub play0' lookup ScorePassed;"])
+            step(f"Remove{i}", ["sub @botOffer by NULL;"])
+        step(
+            "PassCheck",
+            [
+                "sub checkedGate' @liveRequests passDue passDue passDue by badProbe;",
+                "ignore sub offered offered checkedGate' @liveRequests passDue passDue;",
+                "sub checkedGate' @liveRequests passDue passDue by badProbe;",
+                "ignore sub offered @passVerdict checkedGate';",
+                "ignore sub offered checkedGate';",
+                "sub checkedGate' by badProbe;",
+            ],
+            "@passVerdict checkedGate @liveRequests passDue",
+        )
+        step("Done", ["sub [checkedGate @passVerdict] by NULL;"])
+
+
+def restore_turn(ctx):
+    # Freeze at the first error, retaining passes before it. Resume after
+    # the last actual discarder, which may differ from the requested seat.
+    ctx.emit(
+        "KeepPass",
+        [
+            "sub rejected' passDue passDue by livePass livePass rejected;",
+            "sub rejected' passDue by livePass rejected;",
+        ],
+        "rejected passDue @throws @liveRequests",
+    )
+    tail = (
+        "@chosen @liveRequests take0 take1 take2 take3 rear extraDraw1 extraDraw2 extraDraw3 "
+        "dropAfter1 dropAfter2 dropAfter3 @thrown0_ @history hCut hHidden hAdd hSelf hBill "
+        "pendingBill alert livePass passDue @poll reviewTurn gather badTurn rejected"
+    )
+    ctx.emit("CutRejected", [f"sub rejected [{tail}]' by NULL;"], tail)
+    ctx.emit(
+        "RestoreTurn",
+        [
+            f"sub @thrown{q}_ rejected' by "
+            + join(f"take{r}" for r in range(q + 1, 4))
+            + f" {REVIEW} badTurn;"
+            for q in (1, 2)
+        ]
+        + [f"sub rejected' by {REVIEW} badTurn;"],
+        "@throws rejected",
+    )
 
 
 def verify_claims(ctx, calls):
@@ -106,68 +276,30 @@ def verify_claims(ctx, calls):
     ctx.group("claimedFrom", [f"thrown{q}_{t}" for q in SEATS for t in TILES])
     commits = []
     remove = []
-    for q in SEATS:
-        for t in TILES:
-            source = f"thrown{q}_{t}"
-            for tag in ("hPung", "hKong", "hWin"):
-                keys = join(
-                    "request" + name
-                    for name, seat, key, tile in calls
-                    if seat == q and key == tag and tile in (None, t)
-                )
-                out = ctx.field(f"accept{tag}{q}_{t}")[0]
-                remove.append(f"sub {source} [{keys}] by {out};")
-                commits.append(
-                    f"sub {out} by {tag} history{t} taken{q}_{t}"
-                    + (f" payerLive{q}" if tag == "hWin" else "")
-                    + ";"
-                )
-            if q == 3:
-                for k in RUNS:
-                    if GROUPS[k][0] != t:
-                        continue
-                    out = ctx.field("accept" + k)[0]
-                    remove.append(f"sub {source} requestLdo{k} by {out};")
-                    commits.append(
-                        f"sub {out} by hChow "
-                        + join(f"history{i}" for i in GROUPS[k])
-                        + f" taken{q}_{t};"
-                    )
+    for q, t, tag, keys in claim_sources(calls):
+        out = ctx.field(f"accept{tag}{q}_{t}")[0]
+        remove.append(f"sub thrown{q}_{t} [{keys}] by {out};")
+        if tag in RUNS:
+            move = "hChow " + join(f"history{i}" for i in GROUPS[tag])
+        else:
+            move = f"{tag} history{t}"
+        payer = f" payerLive{q}" if tag == "hWin" else ""
+        commits.append(f"sub {out} by {move} taken{q}_{t}{payer};")
     for q in SEATS:
         ctx.field(f"payerLive{q}")
-    # 蘇州過後無艇搭. In one uninterrupted round, the same tile
-    # would complete exactly the same East rack on either discard.
-    # Mark the repeat for both the typed claim and the decision window.
+    # Recheck the actual rivers for the prompts after restoring any draws.
     for q in (2, 3):
         ctx.field(f"repeat{q}")
         ctx.field(f"again{q}_", 34)
         ctx.emit(
             f"Repeat{q}",
             [
-                f"sub thrown{p}_{t} "
-                + join(f"@thrown{j}_" for j in range(p + 1, q))
-                + f" thrown{q}_{t}' by repeat{q} thrown{q}_{t};"
-                for p in range(1, q)
-                for t in TILES
+                f"sub {earlier} {source}' by repeat{q} {source};"
+                for earlier, source in repeats(q)
             ],
             rivers,
         )
-        ctx.emit(
-            f"Missed{q}",
-            [f"sub repeat{q} @thrown{q}_ requestLdofinish{q}' by alert;"],
-            f"repeat{q} " + rivers + " @liveRequests",
-        )
-    # After the last draw the discard can only be claimed for a win.
-    ctx.group(
-        "meldRequests",
-        ["request" + name for name, _, op, _ in calls if op != "hWin"],
-    )
-    ctx.emit(
-        "LastClaim",
-        [f"sub progress84 @thrown{q}_ @meldRequests' by alert;" for q in SEATS],
-        "progress84 " + rivers + " @liveRequests",
-    )
-    record_passes(ctx, rivers)
+    ctx.erase("ClearPass", "passDue")
     ctx.emit("Verify", remove, rivers + " @liveRequests")
     ctx.emit("Commit", commits + ["sub @liveRequests by alert;"])
     ctx.emit("StartHand", ["sub @held0_ by @history;"])
@@ -178,14 +310,6 @@ def pass_rules(ctx):
     # At the exact discard being checked, South and West can offer
     # a win or a pair-based call. Only North can offer a chow.
     ctx.group("passTiles", [ctx.put(f"passTile{i}") for i in TILES])
-    for name in (
-        "checkOffer",
-        "needOnePass",
-        "needTwoPass",
-        "paidPass",
-        "passError",
-    ):
-        ctx.put(name)
     ctx.field("offered")
     ctx.field("unavailable")
     ctx.group("passVerdict", ["offered", "unavailable"])
@@ -204,7 +328,6 @@ def pass_rules(ctx):
     ctx.definitions.append(
         "lookup ResolvePass { sub win by offered; sub nothing by unavailable; } ResolvePass;"
     )
-    ctx.emit("TagOffers", [f"sub checkOffer tile{i} by passTile{i};" for i in TILES])
     checks = join(f"lookup PairPass{i}" for i in TILES)
     ctx.definitions.append(
         f"lookup CheckPassed {{ sub @passTiles' {checks} lookup CheckPassWin; }} CheckPassed;"
@@ -212,21 +335,3 @@ def pass_rules(ctx):
     ctx.definitions.append(
         "lookup ScorePassed { sub play0' lookup TestDiscard lookup ResolvePass; } ScorePassed;"
     )
-    return [
-        "lookupflag UseMarkFilteringSet [@rack]; sub "
-        + "@rack " * 13
-        + "@passTiles' lookup CheckPassed;",
-        "lookupflag 0; sub play0' lookup ScorePassed;",
-        "sub @botOffer by NULL;",
-        (
-            "sub offered offered needTwoPass' by paidPass; "
-            "sub offered @passVerdict needOnePass' by paidPass; "
-            "sub offered needOnePass' by paidPass; "
-            "sub [@passVerdict @rack] [needOnePass needTwoPass]' by passError;"
-        ),
-        (
-            "sub @passVerdict' @passVerdict [paidPass passError uni932F] by NULL; "
-            "sub @passVerdict' [paidPass passError uni932F] by NULL;"
-        ),
-        "sub paidPass by NULL; sub passError by uni932F;",
-    ]
