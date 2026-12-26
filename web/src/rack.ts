@@ -1,4 +1,4 @@
-import { gameWords, ruleCodes, tileCodes } from "./tiles.ts";
+import { gameCodes, syntax, gameWords, ruleCodes, tileCodes } from "./tiles.ts";
 
 export const tiles = Object.keys(tileCodes).slice(0, 34);
 export const codes = tileCodes;
@@ -63,14 +63,39 @@ export function rackText(raw: string, caret: number) {
   }
   return { text, cursor, range };
 }
+export const handMove = new RegExp(
+  Object.keys(syntax.handMoves).join("|") +
+    "|\\b(?:" +
+    Object.values(syntax.handMoves).join("|") +
+    ")\\b",
+  "i",
+);
+const latinOpening = syntax.play.join("|");
+const opener = new RegExp(`(?:${latinOpening}) ?|${syntax.deals.join("|")}`);
+const ticketOpener = new RegExp(`^(?:${latinOpening}|${syntax.deals[0]})`);
+const digit = `[${syntax.digits}]`;
+const lengths = syntax.lengths.map((n) => `${digit}{${n}}`).join("|");
+const deal = new RegExp(`^(?:${opener.source})(?:${lengths})(?!${digit})`);
+const handSort = new RegExp(
+  `${syntax.handSort[0]}| (?:${syntax.handSort.slice(1).join("|")})\\b`,
+  "gi",
+);
 export function isGame(raw: string) {
   const opening = raw.replace(rulePrefix, "");
   const ticket = opening.match(/^#[0-9]{6}#/);
-  if (ticket)
-    return /^(?:play|開枱)/i.test(opening.slice(ticket[0].length).replace(rulePrefix, ""));
-  return /^(?:play ?|開[枱局])(?:[0-9零一二三四五六七八九]{3}){1,2}(?![0-9零一二三四五六七八九])/i.test(
-    opening,
-  );
+  if (ticket) return ticketOpener.test(opening.slice(ticket[0].length).replace(rulePrefix, ""));
+  return deal.test(opening);
+}
+
+const pending = [false, true].map((latin) => {
+  const key = (han: string) => (latin ? gameCodes[han] : han);
+  const suits = tiles.slice(0, 27).map((tile) => (latin ? codes[tile] : tile));
+  const singles = ["打", "暗槓", "加槓"].map(key).join("|");
+  return new RegExp(`(?:${singles}|${key("上")}(?:${suits.join("|")}){0,2})$`, "i");
+});
+
+export function needsTile(raw: string, latin: boolean) {
+  return pending[Number(latin)]!.test(raw);
 }
 
 // Match the font's longest commands first, including unspaced records.
@@ -78,20 +103,22 @@ export function isGame(raw: string) {
 // redirect its undo to a real move.
 const gameCommand = new RegExp(gameWords, "gi");
 export function withoutSort(raw: string, board: boolean) {
-  if (!board) return raw.replace(/排牌| (?:sort|organi[sz]e)\b/gi, "");
+  if (!board) return raw.replace(handSort, "");
   // GameSpace drops spaces before tokenizing. Map each command boundary
   // back to the source so a toggle preserves spacing and rule prefixes.
-  const start = raw.match(/^.*?(?:play|開[枱局])/i)![0].length;
+  const opening = opener.exec(raw);
+  if (!opening) return raw;
+  const start = opening.index + opening[0].length;
   const log = raw.slice(start);
   const offsets = [start];
   for (const char of log.matchAll(/\S/g)) offsets.push(start + char.index + 1);
   const stack: RegExpMatchArray[] = [];
   for (const match of log.replace(/\s/g, "").matchAll(gameCommand)) {
-    if (/^(?:返去|u)$/i.test(match[0])) stack.pop();
+    if (syntax.undo.includes(match[0].toLowerCase())) stack.pop();
     else stack.push(match);
   }
   for (const command of stack.toReversed()) {
-    if (/^(?:排牌|sort|organi[sz]e|o)$/i.test(command[0])) {
+    if (syntax.sort.includes(command[0].toLowerCase())) {
       raw =
         raw.slice(0, offsets[command.index!]) +
         raw.slice(offsets[command.index! + command[0].length]);

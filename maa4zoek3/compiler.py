@@ -31,7 +31,15 @@ from .runtime.commands import opening
 from .runtime.emitter import Emitter
 from .runtime.wins import checks
 from .table import Artwork, join, series
-from .tiles import LANGUAGES, game_words, stylistic_sets, tile_input
+from .tiles import (
+    DIGITS,
+    LANGUAGES,
+    PLAY,
+    SEED_LENGTHS,
+    game_words,
+    stylistic_sets,
+    tile_input,
+)
 
 
 def prepare():
@@ -86,7 +94,7 @@ def program(a):
 
     # Only the text following a deal is command input. Tag it in one
     # left-to-right pass so the default tile parser never sees game keys.
-    group("numerals", [letters("0123456789零一二三四五六七八九")])
+    group("numerals", [letters("".join(DIGITS))])
     # A pre-shuffled paragraph stores #dddddd# in the RTF. Only the
     # display changes. On opening, feed the six digits straight into
     # the existing live shuffle, consuming the trailing # and 開枱.
@@ -104,8 +112,7 @@ def program(a):
     group("rawKeys", [*raw, "space"])
     rules.prefixes(letters, put, group, stage, commands)
     guards = []
-    openers = ("play", "Play", "PLAY")
-    for word in openers:
+    for word in PLAY:
         initial, rest = letters(word).split(" ", 1)
         guards.append(f"ignore sub @wordChar {initial}' {rest};")
         guards.append(
@@ -113,7 +120,7 @@ def program(a):
         )
         for gap in ("", "space "):
             tail = f"{rest} {gap}"
-            for n in (6, 3):
+            for n in SEED_LENGTHS:
                 follow = tail + "@numerals " * n
                 guards.extend(
                     [
@@ -125,7 +132,7 @@ def program(a):
         "lookup EnglishDeal { "
         + join(
             rule(letters(word) + gap, "playStart")
-            for word in openers
+            for word in PLAY
             for gap in (" space", "")
         )
         + " } EnglishDeal;"

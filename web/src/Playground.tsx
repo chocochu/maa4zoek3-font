@@ -1,12 +1,13 @@
 import { m } from "../../.cache/paraglide/messages";
 import type { Locale } from "../../.cache/paraglide/runtime";
-import { useState, useLayoutEffect, useRef } from "preact/hooks";
-import { codes, tiles, hanNames, rackText, isGame, shuffle, withoutSort } from "./rack.ts";
+import { useLayoutEffect, useState } from "preact/hooks";
+import { handMove, isGame, shuffle, withoutSort } from "./rack.ts";
+import { Keyboard } from "./Keyboard.tsx";
+import { Walkthrough } from "./Walkthrough.tsx";
+import { field, useEditor } from "./useEditor.ts";
 
 const start = "一萬二萬三萬三筒四筒五筒一索二索三索中中中發";
 const english = "10k 2m 3m 3p 4p 5p 1s 2s 3s R R R green";
-const deal = "play033 d x1m";
-
 const paths = {
   tiles: "M4 5h6v14H4zM12 5l6-1 3 14-6 1z",
   score: "M8 15l-1 7 5-3 5 3-1-7M19 9a7 7 0 1 1-14 0 7 7 0 0 1 14 0Z",
@@ -28,328 +29,44 @@ function Icon({ name }: { name: keyof typeof paths }) {
   );
 }
 
-// Game commands take compact tile codes. Numbered tiles keep their usual codes.
-const gameCodes: Record<string, string> = {
-  東: "E",
-  南: "S",
-  西: "W",
-  北: "N",
-  中: "R",
-  發: "G",
-  白: "Wh",
-  摸: "d",
-  打: "x",
-  過: "pass",
-  上: "c",
-  碰: "p",
-  槓: "k",
-  食糊: "win",
-  暗槓: "ck",
-  加槓: "ak",
-  睇牌: "v",
-  返去: "u",
-  埋單: "b",
-};
-const gameKeys = ["摸", "過", "上", "碰", "槓", "食糊", "睇牌", "返去", "埋單"] as const;
-const handKeys = ["摸", "打", "上", "碰", "槓", "暗槓", "加槓", "食"] as const;
-type Action = (typeof gameKeys)[number] | (typeof handKeys)[number];
-
-function Keyboard({
-  insert,
-  options,
-  board,
-  latin,
-  raw,
-}: {
-  insert: (value: string, join?: boolean) => void;
-  options: { locale: Locale };
-  board: boolean;
-  latin: boolean;
-  raw: string;
-}) {
-  const [suit, setSuit] = useState(0);
-  const [action, setAction] = useState<Action | null>(null);
-  const [run, setRun] = useState<string[]>([]);
-  const seats = { 南: m.south({}, options), 西: m.west({}, options), 北: m.north({}, options) };
-  const labels = {
-    摸: m.draw({}, options),
-    打: m.discardTile({}, options),
-    過: m.pass({}, options),
-    上: m.chow({}, options),
-    碰: m.pung({}, options),
-    槓: m.kong({}, options),
-    暗槓: m.hiddenKong({}, options),
-    加槓: m.addKong({}, options),
-    食: m.claimTile({}, options),
-    食糊: m.win({}, options),
-    睇牌: m.reveal({}, options),
-    返去: m.undo({}, options),
-    埋單: m.settle({}, options),
-  };
-  const needsSeat = (key: Action | null) =>
-    board && (key === "碰" || key === "槓" || key === "食糊");
-  const seatChoice = needsSeat(action);
-  // A tile can also finish a command started on a physical keyboard.
-  const completing =
-    board &&
-    (latin
-      ? /(?:x|[ac]k|c(?:[1-9][mps]){0,2})$/i
-      : /(?:打|暗槓|加槓|上(?:[一二三四五六七八九][萬筒索]){0,2})$/
-    ).test(raw.trimEnd());
-  function cancel() {
-    setAction(null);
-    setRun([]);
-  }
-  // Editing the source or loading a deal cancels any unfinished choice.
-  useLayoutEffect(cancel, [raw]);
-
-  function code(key: string) {
-    return (board && gameCodes[key]) || codes[key]!;
-  }
-  function commit(command: Action, picked: string[] = [], seat = "") {
-    const prefix = seat ? code(seat).toLowerCase() : "";
-    insert(
-      latin
-        ? [prefix + code(command), ...picked.map(code)].join(board ? "" : " ")
-        : seat + command + picked.join(""),
-    );
-    cancel();
-  }
-  function pick(tile: string) {
-    if (action === "上" && run.length < 2) {
-      setRun([...run, tile]);
-    } else if (action) {
-      commit(action, [...run, tile]);
-    } else if (board && !completing) {
-      commit("打", [tile]);
-    } else {
-      insert(latin ? code(tile) : tile, completing);
-    }
-  }
-  function prompt() {
-    if (seatChoice) return m.fromSeat({}, options);
-    if (action !== "上") return m.chooseTile({}, options);
-    if (!run.length) return m.claimFirst({}, options);
-    return m.chooseRun({ tiles: (latin ? run.map(code) : run).join(" ") }, options);
-  }
-  return (
-    <div class="picker" id="helper">
-      <div class="command-keys">
-        {action ? (
-          <>
-            <span role="status">
-              {labels[action]} · {prompt()}
-            </span>
-            {seatChoice && (
-              <>
-                {Object.entries(seats).map(([seat, name]) => (
-                  <button key={seat} onClick={() => commit(action, [], seat)}>
-                    {name}
-                  </button>
-                ))}
-                <button onClick={() => commit(action)}>{labels[action]}</button>
-                {action === "槓" && (
-                  <>
-                    <button onClick={() => setAction("暗槓")}>{labels.暗槓}</button>
-                    <button onClick={() => setAction("加槓")}>{labels.加槓}</button>
-                  </>
-                )}
-              </>
-            )}
-            <button class="cancel" onClick={cancel}>
-              {m.cancel({}, options)}
-            </button>
-          </>
-        ) : (
-          (board ? gameKeys : handKeys).map((key) => (
-            <button
-              key={key}
-              title={latin ? code(key) : key}
-              onClick={() => {
-                if (!board || key === "上" || needsSeat(key)) setAction(key);
-                else commit(key);
-              }}
-            >
-              {labels[key]}
-            </button>
-          ))
-        )}
-      </div>
-      <div class="suits">
-        {board && !action && (
-          <span>{completing ? m.chooseTile({}, options) : m.tapDiscard({}, options)}</span>
-        )}
-        {[
-          m.characters({}, options),
-          m.dots({}, options),
-          m.bamboo({}, options),
-          m.honours({}, options),
-        ].map((name, i) => (
-          <button key={name} aria-pressed={suit === i} onClick={() => setSuit(i)}>
-            {name}
-          </button>
-        ))}
-      </div>
-      <div class="keys">
-        {tiles.slice(suit * 9, suit * 9 + 9).map((tile) => (
-          <button
-            key={tile}
-            title={tile}
-            disabled={seatChoice || (action === "上" && suit === 3)}
-            onClick={() => pick(tile)}
-          >
-            <span>{tile}</span>
-            {code(tile)}
-          </button>
-        ))}
-      </div>
-    </div>
-  );
-}
-
-const field = {
-  rows: 1,
-  spellcheck: false,
-  autocapitalize: "off",
-  autocorrect: "off",
-  autocomplete: "off",
-  onBeforeInput: (event: InputEvent) => {
-    if (event.inputType === "insertLineBreak") event.preventDefault();
-  },
-} as const;
-
-function gameInURL() {
-  const text = new URLSearchParams(location.search).get("game") ?? "";
-  return isGame(text) && !/[\r\n]/.test(text) ? text : "";
-}
-
 export type Example = { record: string; style: "Regular" | "Wide" | "Board" };
 
 export function Playground({ language, example }: { language: Locale; example: Example | null }) {
   const options = { locale: language };
   const hk = language === "zh-HK";
   const demo = m.home_record({}, options);
-  const entry = useRef<HTMLTextAreaElement>(null);
-  const hand = useRef<HTMLTextAreaElement>(null);
-  const awards = useRef<HTMLDivElement>(null);
-  const diagnosis = useRef<HTMLDivElement>(null);
-  const declared = useRef<HTMLDivElement>(null);
-  const [raw, update] = useState(() => gameInURL() || start);
-  const saved = useRef(gameInURL());
-  const probe = useRef<HTMLSpanElement>(null);
-  const pieces = useRef<HTMLSpanElement>(null);
-  const [missingBoard, setMissingBoard] = useState(false);
-  const [joinWords, setJoinWords] = useState(false);
   const [square, setSquare] = useState(true);
   const [keyboard, setKeyboard] = useState(true);
-  const [scored, setScored] = useState(false);
-  const [warning, setWarning] = useState(false);
   const [free, setFree] = useState(false);
-  const board = isGame(raw);
-  const latin = /[a-z]/i.test(raw);
+  const {
+    raw,
+    setRaw,
+    board,
+    saved,
+    latin,
+    entry,
+    hand,
+    supported,
+    shaped,
+    metrics,
+    replace,
+    insert,
+    editRack,
+    syncSelection,
+  } = useEditor(start, free);
+  const { awards, diagnosis, declared, probe, pieces, missingBoard, scored, warning } = metrics;
   const sample = latin ? english : start;
   const completed = sample + (latin ? " green" : "發");
-  const rack = board
-    ? {
-        text: raw,
-        cursor: entry.current?.selectionStart ?? 0,
-        range: (a: number, b: number): [number, number] => [a, b],
-      }
-    : rackText(raw, entry.current?.selectionStart ?? 0);
-  // Keep spaced commands in a single WebKit shaping run. The font maps
-  // narrow no-break space to space, preserving both syntax and caret indices.
-  const display = joinWords ? rack.text.replaceAll(" ", "\u202f") : rack.text;
-  const shaped = display.trim().replace(/\s+/g, joinWords ? "\u202f" : " ");
-  const moves = /[上碰槓摸打食]|\b(draw|discard|pung|kong|chow|claim)\b/i.test(raw);
-  const supported = !board && !free && /^[ -~]*$/.test(rack.text.trim().replace(hanNames, ""));
-
-  // Keep one history entry per game. Trying a static hand leaves it available
-  // to resume. An explicit clear starts a blank entry so Back still works.
-  function setRaw(value: string, fresh = false) {
-    update(value);
-    const game = isGame(value) ? value : "";
-    if ((!game && !fresh) || game === saved.current) return;
-    const url = new URL(location.href);
-    if (game) url.searchParams.set("game", game);
-    else url.searchParams.delete("game");
-    if (fresh && game) url.hash = "playground";
-    if (fresh || !board) history.pushState(null, "", url);
-    else history.replaceState(null, "", url);
-    saved.current = game;
-  }
-
-  // Keep the two native editors independent during IME composition. Only
-  // write changes across when the source or rendered rack actually changes.
-  function replace(value: string, focus = false, fresh = false) {
-    const input = entry.current!;
-    input.value = value;
-    input.setSelectionRange(value.length, value.length);
-    input.scrollLeft = 0;
-    setRaw(value, fresh);
-    if (focus) input.focus({ preventScroll: true });
-  }
+  const moves = handMove.test(raw);
   useLayoutEffect(() => {
-    const target = hand.current!;
-    if (target.value !== display) {
-      target.value = display;
-      if (document.activeElement === target) target.setSelectionRange(rack.cursor, rack.cursor);
-      else target.scrollLeft = 0;
-    }
-    // Invalidate Chromium's cached shaped prefix for space-separated input.
-    if (rack.text.includes(" ")) target.style.fontKerning = target.style.fontKerning ? "" : "none";
-    if (!board) setSquare(true);
     if (board) setFree(false);
-    function measure() {
-      // The OpenType features have zero advance until the font finds a
-      // declared meld or a winning hand. No scoring rules live in JS.
-      if (document.fonts.check("40px maa4zoek3")) {
-        setJoinWords(probe.current!.offsetWidth > 0);
-        // Some shapers return no game glyphs while the separate frame still paints.
-        setMissingBoard(pieces.current?.offsetWidth === 0);
-      }
-      const score = awards.current!;
-      const sets = declared.current!;
-      for (const line of [score, sets, diagnosis.current!]) {
-        line.hidden = false;
-        line.hidden = !line.offsetWidth;
-      }
-      setScored(!score.hidden);
-      setWarning(!diagnosis.current!.hidden);
-      target.classList.toggle("short", sets.offsetWidth > target.clientWidth * 0.36);
-      // Nine tiles stay on one row. WebKit can also keep space-separated
-      // tiles on a single row. Fit the measured ink before allowing scroll.
-      target.style.removeProperty("font-size");
-      if (!board && target.scrollWidth > target.clientWidth + 1) {
-        const size = parseFloat(getComputedStyle(target).fontSize);
-        target.style.fontSize =
-          Math.max(16, Math.floor((size * target.clientWidth) / target.scrollWidth)) + "px";
-      }
-    }
-    measure();
-    document.fonts.addEventListener("loadingdone", measure);
-    window.addEventListener("resize", measure);
-    return () => {
-      document.fonts.removeEventListener("loadingdone", measure);
-      window.removeEventListener("resize", measure);
-    };
-  }, [raw, scored, warning, free, joinWords]);
-
+    else setSquare(true);
+  }, [board]);
   // Expanding the table can move the command field below the viewport.
   useLayoutEffect(() => {
     if (board) document.getElementById("playground")?.scrollIntoView({ block: "nearest" });
   }, [board, square]);
 
-  useLayoutEffect(() => {
-    replace(raw);
-    function restore() {
-      const game = gameInURL();
-      if (game === saved.current) return; // A guide anchor changed.
-      saved.current = game;
-      replace(game || start);
-    }
-    window.addEventListener("popstate", restore);
-    return () => window.removeEventListener("popstate", restore);
-  }, []);
   useLayoutEffect(() => {
     if (!example) return;
     setSquare(example.style !== "Wide");
@@ -358,39 +75,8 @@ export function Playground({ language, example }: { language: Locale; example: E
     document.getElementById("playground")?.scrollIntoView();
   }, [example]);
 
-  function editRack() {
-    const source = entry.current!;
-    const target = hand.current!;
-    const old = rack.text;
-    const next = joinWords ? target.value.replaceAll("\u202f", " ") : target.value;
-    if (old === next) return;
-    // Prefer the edit at the caret for consecutive identical tiles.
-    let left = 0,
-      right = 0;
-    while (left < target.selectionStart && old[left] === next[left]) left++;
-    const limit = Math.min(old.length, next.length) - left;
-    while (right < limit && old.at(-1 - right) === next.at(-1 - right)) right++;
-    const [from, to] = rack.range(left, old.length - right);
-    source.setRangeText(next.slice(left, next.length - right), from, to, "end");
-    setRaw(source.value);
-  }
-  function insert(value: string, join = false) {
-    const source = entry.current!;
-    // Game moves extend the log. Hand edits respect the caret and selection.
-    const from = board ? raw.length : source.selectionStart;
-    const to = board ? raw.length : source.selectionEnd;
-    if (latin && !join && from && !/\s$/.test(raw.slice(0, from))) value = " " + value;
-    if (latin && to < raw.length && !/^\s/.test(raw.slice(to))) value += " ";
-    source.setRangeText(value, from, to, "end");
-    source.scrollLeft = source.scrollWidth;
-    source.scrollTop = source.scrollHeight;
-    setRaw(source.value);
-  }
   const layout = square ? "board square" : "board";
   const record = withoutSort(raw, board);
-  const opening = latin ? deal : "開枱033摸打一萬";
-  const pung = latin ? " sp" : "南碰";
-  const pass = latin ? " pass" : "過";
   return (
     <>
       <div class="bar">
@@ -414,14 +100,14 @@ export function Playground({ language, example }: { language: Locale; example: E
           <button
             id="game"
             aria-pressed={board}
-            onClick={() => (board ? setSquare(!square) : replace(saved.current || demo, true))}
+            onClick={() => (board ? setSquare(!square) : replace(saved || demo, true))}
           >
             <Icon name={board ? "swap" : "game"} />
             {board
               ? square
                 ? m.board({}, options)
                 : m.wide({}, options)
-              : saved.current
+              : saved
                 ? m.resume({}, options)
                 : m.play({}, options)}
           </button>
@@ -503,12 +189,7 @@ export function Playground({ language, example }: { language: Locale; example: E
           }}
           onCompositionEnd={editRack}
           onBlur={(event) => {
-            if (event.relatedTarget !== entry.current) {
-              const input = hand.current!;
-              entry.current!.setSelectionRange(
-                ...rack.range(input.selectionStart, input.selectionEnd),
-              );
-            }
+            if (event.relatedTarget !== entry.current) syncSelection();
           }}
         />
         <div ref={diagnosis} id="diagnosis" class="result" aria-hidden="true">
@@ -555,37 +236,14 @@ export function Playground({ language, example }: { language: Locale; example: E
         <Keyboard insert={insert} options={options} board={board} latin={latin} raw={raw} />
       )}
       <div class="hint">
-        {record === opening ? (
-          <>
-            {m.offer({}, options)}
-            <button onClick={() => replace(raw + pung, true)}>
-              {latin ? m.pung({}, options) + " · sp" : hk ? "南碰" : "Pung · 南碰"}
-            </button>
-            <button onClick={() => replace(raw + pass, true)}>
-              {latin ? (hk ? "過 · pass" : m.pass({}, options)) : "過"}
-            </button>
-          </>
-        ) : record === opening + pung ? (
-          <>
-            {m.claimed({}, options)}{" "}
-            <button onClick={() => replace(raw + (latin ? " x9p" : "打九筒"), true)}>
-              {m.discard({}, options)}
-              {latin ? " · x9p" : hk ? "" : " · 打九筒"}
-            </button>
-          </>
-        ) : record === opening + pass ? (
-          <>
-            {m.played({}, options)}{" "}
-            <button onClick={() => replace(raw + (latin ? " d" : "摸"), true)}>
-              {m.draw({}, options)}
-              {latin ? " · d" : hk ? "" : " · 摸"}
-            </button>
-          </>
-        ) : board ? (
-          <>
-            {!keyboard && (latin ? m.shortcuts({}, options) : m.moves({}, options))}{" "}
-            <a href="#english-game-commands">{m.commands({}, options)} ↓</a>
-          </>
+        {board ? (
+          <Walkthrough
+            record={record}
+            options={options}
+            latin={latin}
+            insert={insert}
+            keyboard={keyboard}
+          />
         ) : free ? (
           m.freeMode({}, options)
         ) : warning ? (
@@ -603,7 +261,7 @@ export function Playground({ language, example }: { language: Locale; example: E
           </>
         ) : raw === completed ? (
           <>
-            {m.result({}, options)}{" "}
+            <a href="#scoring">{m.scoring({}, options)} ↓</a>{" "}
             <button onClick={() => replace(sample + (latin ? " draw green" : "摸發"))}>
               {m.selfDraw({}, options)}
             </button>

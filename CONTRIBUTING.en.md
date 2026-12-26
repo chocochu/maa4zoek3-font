@@ -19,7 +19,7 @@ bun run test
 
 - `bun run build` runs `build:fonts` before `build:web` so the page picks up the new font and tile vocabulary.
 - `bun run check` generates the translation types, then runs `bun fmt --check`, `bun check` and `bun lint`. Use `bun fmt` to apply formatting.
-- `bun run test` runs the font tests and all six models. Use `bun run test:fonts` or `bun run test:models` for one suite.
+- `bun run test` runs the web command tests, font checks and six models. Run each suite separately with `bun run test:web`, `bun run test:fonts` or `bun run test:models`.
 
 The first font build fetches two upstream fonts at pinned commits and verifies their SHA-256 digests. Subsequent builds reuse `.cache/`. Run `bun run build:fonts` to rebuild the TTF, WOFF2, [tile vocabulary](web/src/tiles.ts) and independent wall and table fonts. The tests use the wall font to cross-check tile inventory. CI rebuilds the fonts and checks for stale outputs.
 

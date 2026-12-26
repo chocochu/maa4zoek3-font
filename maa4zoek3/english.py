@@ -22,6 +22,7 @@ HONOURS = (
 )
 
 
+HONOUR_KEYS = ("e", "S", "w", "n", "r", "g", "wh")
 CODES = [f"{n}{suffix}" for suffix in "mps" for n in range(1, 10)] + list(HONOURS)
 
 
@@ -40,7 +41,7 @@ def names():
     for i, word in enumerate(HONOURS):
         yield word, f"tile{27 + i}"
         # Reserve lowercase s for bamboo codes. Only a capital S means South.
-        yield ("e", "S", "w", "n", "r", "g", "wh")[i], f"tile{27 + i}"
+        yield HONOUR_KEYS[i], f"tile{27 + i}"
         yield word + (" wind" if i < 4 else " dragon"), f"tile{27 + i}"
     for command, word in COMMANDS.items():
         if len(command) == 1:

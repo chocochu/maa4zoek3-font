@@ -3,6 +3,7 @@
 from .. import rules
 from ..game import SEATS
 from ..table import join, series
+from ..tiles import DEALS, DIGITS, SEED_LENGTHS
 from .emitter import RUNS
 
 
@@ -11,11 +12,11 @@ def opening(letters, put, group, stage, definitions):
     put("live")
     definitions.append(
         "lookup LiveName { "
-        + join(f"sub {letters(w)} by live;" for w in ("開枱", "開局"))
+        + join(f"sub {letters(w)} by live;" for w in DEALS)
         + " } LiveName;"
     )
     guards = []
-    for n in (6, 3):
+    for n in SEED_LENGTHS:
         tail = f"[{letters('枱局')}] " + "@numerals " * n
         guards += [
             f"ignore sub {letters('開')}' {tail}@numerals;",
@@ -27,10 +28,7 @@ def opening(letters, put, group, stage, definitions):
         prev = "live" if not i else f"@digit{i - 1}"
         stage(
             f"LiveSeed{i}",
-            [
-                f"sub {prev} [{letters(abc)}]' by @digit{i};"
-                for abc in ("0123456789", "零一二三四五六七八九")
-            ],
+            [f"sub {prev} [{letters(abc)}]' by @digit{i};" for abc in DIGITS],
         )
 
 

@@ -149,7 +149,7 @@ function Hero({ t, onPlay }: Copy & Play) {
         />
         <Paragraph id="moves">{t("home_moves")}</Paragraph>
         <PlayLink
-          record={t("home_record") + t("home_pung")}
+          record={t("home_record") + t("home_pung") + t("home_discard")}
           style="Wide"
           onPlay={(example) => {
             dialog.current!.close();
@@ -190,7 +190,11 @@ function Walkthrough({ t, onPlay }: Copy & Play) {
           <b>03</b>
           <h3>{t("home_claim")}</h3>
           <Paragraph>{t("home_take")}</Paragraph>
-          <PlayLink onPlay={onPlay} record={record + t("home_pung")} style="Board">
+          <PlayLink
+            onPlay={onPlay}
+            record={record + t("home_pung") + t("home_discard")}
+            style="Board"
+          >
             {t("home_see")} ↑
           </PlayLink>
         </div>

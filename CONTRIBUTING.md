@@ -19,7 +19,7 @@ bun run test
 
 - `bun run build` 先跑 `build:fonts`，再跑 `build:web`，等網頁用到最新嘅字體同牌名對照表。
 - `bun run check` 先產生翻譯用嘅型別，再跑 `bun fmt --check`、`bun check` 同 `bun lint`。想直接改好格式就用 `bun fmt`。
-- `bun run test` 會跑字體測試同六個模型。想分開跑，可以用 `bun run test:fonts` 或者 `bun run test:models`。
+- `bun run test` 會跑網頁指令測試、字體測試同六個模型。想分開跑，可以用 `bun run test:web`、`bun run test:fonts` 或者 `bun run test:models`。
 
 第一次編譯字體會下載兩款指定咗 Git 版本嘅字體。下載完會核對 SHA-256，之後就用返 `.cache/` 入面嘅檔案。用 `bun run build:fonts` 可以重新產生 TTF、WOFF2、[牌名對照表](web/src/tiles.ts) 同「開枱」「四方城」兩款實驗字體。測試會用「開枱」核對每隻牌嘅數目。CI 會重新編譯全部字體，檢查有冇檔案未更新。
 
