@@ -1,0 +1,652 @@
+<!doctype html>
+<html lang="zh-HK">
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>麻雀體 · Maajeuk</title>
+  <style>
+    @font-face {
+      font-family: Maajeuk;
+      src: url(Maajeuk.woff2) format("woff2");
+      font-display: swap;
+    }
+    :root {
+      --gold: #e6c47d;
+      --cream: #fff2cf;
+      --green: #053b2d;
+      --rule: #d5b36d96;
+      --side: clamp(12px, 1.8vw, 32px);
+    }
+    * {
+      box-sizing: border-box;
+    }
+    body {
+      margin: 0;
+      background: #043d30 radial-gradient(ellipse at 50% 40%, #12654d 0%, #074735 62%, #032f26);
+      color: var(--cream);
+      font:
+        16px "PingFang HK",
+        "PingFang TC",
+        sans-serif;
+    }
+    body:before {
+      content: "";
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      opacity: 0.27;
+      background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 160 160' width='160' height='160' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.77' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Cpath fill='white' filter='url(%23n)' d='M0 0h160v160H0z'/%3E%3C/svg%3E");
+      mix-blend-mode: overlay;
+    }
+    main {
+      position: relative;
+      margin: var(--side);
+      min-height: calc(100svh - 2 * var(--side));
+      border: 1px solid var(--rule);
+      padding: clamp(20px, 2.1vw, 40px) clamp(20px, 3.3vw, 60px) 44px;
+      text-align: center;
+    }
+    .corner {
+      position: absolute;
+      width: 45px;
+      height: 45px;
+      left: 5px;
+      top: 5px;
+      fill: none;
+      stroke: var(--gold);
+      opacity: 0.82;
+    }
+    .corner:nth-of-type(2) {
+      left: auto;
+      right: 5px;
+      transform: scaleX(-1);
+    }
+    .corner:nth-of-type(3) {
+      top: auto;
+      bottom: 5px;
+      transform: scaleY(-1);
+    }
+    .corner:nth-of-type(4) {
+      inset: auto 5px 5px auto;
+      transform: scale(-1);
+    }
+    button,
+    a,
+    input {
+      color: inherit;
+      font: inherit;
+    }
+    button,
+    a {
+      cursor: pointer;
+      background: none;
+      border: none;
+      padding: 0;
+      text-decoration: none;
+      touch-action: manipulation;
+    }
+    button:focus-visible,
+    a:focus-visible {
+      outline: 2px solid #ffd46e;
+      outline-offset: 5px;
+    }
+    header,
+    .brand,
+    a,
+    .edit,
+    .paper,
+    .deal,
+    .tools,
+    .keys,
+    .suits,
+    .choice {
+      display: flex;
+      align-items: center;
+    }
+    header {
+      justify-content: space-between;
+    }
+    .brand {
+      font:
+        600 18px Georgia,
+        serif;
+      letter-spacing: 0.16em;
+      gap: 12px;
+    }
+    .brand svg {
+      width: 47px;
+      height: 37px;
+    }
+    a,
+    .deal {
+      gap: 9px;
+      border: 1px solid var(--rule);
+      padding: 10px 18px;
+      border-radius: 4px;
+      letter-spacing: 0.12em;
+      font-weight: 500;
+      font-size: 15px;
+    }
+    a:hover,
+    .deal:hover,
+    .suits button:hover {
+      background: #ffefbf1a;
+    }
+    svg.icon {
+      width: 20px;
+      height: 20px;
+      fill: none;
+      stroke: currentColor;
+      stroke-width: 1.7;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+    }
+    h1 {
+      font:
+        normal clamp(90px, min(10vw, 15vh), 160px)/1.12 Maajeuk,
+        serif;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin: clamp(4px, 1vh, 18px) auto 0;
+      gap: 0.2em;
+      text-shadow: 0 5px 1px #00241e66;
+    }
+    h1 span {
+      display: block;
+      transform: rotate(-3deg);
+      white-space: nowrap;
+    }
+    .seal {
+      background: #bd3928;
+      border: 2px solid #c7442d;
+      box-shadow: inset 0 0 0 1px #ffd79b;
+      color: #ffe1a7;
+      transform: rotate(5deg);
+      font:
+        normal 0.21em/1 Maajeuk,
+        serif;
+      padding: 0.18em 0.13em;
+      border-radius: 4px;
+      text-shadow: none;
+      align-self: flex-end;
+      margin: 0 0 0.58em -0.5em;
+    }
+    .note {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 18px;
+      font:
+        16px/1.5 "Songti TC",
+        serif;
+      letter-spacing: 0.18em;
+      color: #fbde9a;
+      margin: 14px 0 0;
+    }
+    .note:before,
+    .note:after {
+      content: "";
+      height: 5px;
+      width: 85px;
+      border-block: 1px solid var(--rule);
+    }
+    .table {
+      width: min(100%, 1180px);
+      margin: clamp(32px, 5.6vh, 70px) auto clamp(24px, 3.6vh, 48px);
+      container-type: inline-size;
+    }
+    #hand {
+      font:
+        normal 9cqw/1.15 Maajeuk,
+        "PingFang HK",
+        serif;
+      min-height: 1.15em;
+      white-space: nowrap;
+      filter: drop-shadow(0 0.04em 0.02em #001d19b3);
+      overflow-x: auto;
+      overflow-y: hidden;
+      scrollbar-width: thin;
+      scrollbar-color: var(--rule) transparent;
+      padding-top: 0.025em;
+    }
+    #hand:empty:before {
+      content: "等緊你出牌…";
+      font:
+        18px/1.15 "PingFang HK",
+        sans-serif;
+      letter-spacing: 0.16em;
+      vertical-align: middle;
+      opacity: 0.62;
+    }
+    .rail {
+      height: clamp(14px, 2.3cqw, 30px);
+      margin-top: -0.4cqw;
+      border-radius: 4px 4px 8px 8px;
+      border-bottom: 3px solid #351914;
+      background:
+        linear-gradient(
+          #e3a969 0%,
+          #a35d30 16%,
+          #713619 19%,
+          #632915 27%,
+          transparent 29%,
+          #43170b77 86%,
+          #411809 90%
+        ),
+        repeating-linear-gradient(178deg, #7c391e 0px, #8d4724 2px, #853f20 3px, #77351c 5px);
+      box-shadow:
+        0 9px 11px #001d1580,
+        inset 0 0 0 1px #eab16944;
+      position: relative;
+    }
+    .rail:before,
+    .rail:after {
+      content: "";
+      position: absolute;
+      top: 43%;
+      left: 1.3%;
+      background: #d8a85e;
+      border-radius: 50%;
+      width: clamp(4px, 0.55cqw, 7px);
+      aspect-ratio: 1;
+      box-shadow:
+        0 1px 2px #482410,
+        inset 0 1px 1px #ffe6a8;
+    }
+    .rail:after {
+      left: auto;
+      right: 1.3%;
+    }
+    .edit {
+      justify-content: center;
+      gap: 14px;
+      max-width: 850px;
+      margin: auto;
+    }
+    .paper {
+      flex: 1;
+      min-width: 0;
+      border-radius: 5px;
+      padding: 0 14px 0 20px;
+      background: #fff3d6;
+      color: #153c2b;
+      height: 54px;
+      box-shadow:
+        0 3px 0 #092c22,
+        inset 0 0 0 3px #fff3d6,
+        inset 0 0 0 4px #b49b6d8a;
+    }
+    .paper:focus-within {
+      outline: 2px solid var(--gold);
+      outline-offset: 3px;
+    }
+    textarea {
+      resize: none;
+      display: block;
+      line-height: 1.45;
+      height: 1.45em;
+      overflow-y: auto;
+      white-space: pre;
+      padding: 0;
+      width: 100%;
+      border: 0;
+      outline: none;
+      min-width: 0;
+      color: #1c3b31;
+      font-size: clamp(16px, 1.45vw, 21px);
+      letter-spacing: 0.07em;
+      background: none;
+    }
+    .paper button {
+      display: grid;
+      place-items: center;
+      width: 34px;
+      height: 40px;
+      flex: none;
+      opacity: 0.72;
+    }
+    .paper > svg {
+      flex: none;
+      margin-right: 10px;
+      opacity: 0.7;
+    }
+    .deal {
+      height: 54px;
+      padding-inline: 22px;
+      flex: none;
+      justify-content: center;
+      font-size: 16px;
+    }
+    .hint {
+      margin: 14px auto 0;
+      font-size: 14px;
+      color: #bfd2bb;
+      letter-spacing: 0.05em;
+    }
+    .tools {
+      margin: clamp(27px, 4.8vh, 58px) auto 22px;
+      max-width: 850px;
+      justify-content: center;
+      gap: 16px;
+    }
+    .tools:before,
+    .tools:after {
+      content: "";
+      height: 1px;
+      flex: 1;
+      background: var(--rule);
+    }
+    .suits {
+      gap: 8px;
+    }
+    .suits button {
+      letter-spacing: 0.1em;
+      padding: 7px 19px;
+      color: #efdcb0;
+      font-weight: 500;
+      border-radius: 3px;
+    }
+    .suits [aria-pressed="true"] {
+      background: #ebcc8b;
+      color: #153d2d;
+      box-shadow:
+        inset 0 0 0 2px #ebcc8b,
+        inset 0 0 0 3px #7656277a;
+    }
+    .keys {
+      justify-content: center;
+      gap: clamp(8px, 1.4vw, 22px);
+      flex-wrap: wrap;
+    }
+    .choice {
+      flex-direction: column;
+      gap: 9px;
+      font-size: 14px;
+      letter-spacing: 0.08em;
+      color: #e5dab9;
+    }
+    .tile {
+      font: normal clamp(48px, 5.5vw, 82px)/1.13 Maajeuk;
+      letter-spacing: normal;
+      transition: transform 0.16s;
+      filter: drop-shadow(0 4px 2px #00231999);
+    }
+    .choice:hover .tile {
+      transform: translateY(-6px);
+    }
+    .choice:active .tile {
+      transform: translateY(2px);
+    }
+    @media (max-width: 740px) {
+      main {
+        padding: 24px 15px 36px;
+      }
+      .brand {
+        font-size: 13px;
+        gap: 6px;
+      }
+      .brand svg {
+        width: 34px;
+      }
+      a {
+        padding: 8px 10px;
+        font-size: 13px;
+        gap: 6px;
+      }
+      .corner {
+        width: 27px;
+        height: 27px;
+      }
+      h1 {
+        font-size: min(21vw, 108px);
+        margin-top: 22px;
+      }
+      .note {
+        font-size: 14px;
+        gap: 10px;
+        letter-spacing: 0.09em;
+      }
+      .note:before,
+      .note:after {
+        width: 9vw;
+      }
+      .table {
+        margin: 30px auto 23px;
+      }
+      #hand {
+        font-size: 18.85cqw;
+        white-space: normal;
+        overflow-wrap: anywhere;
+        min-height: 2.3em;
+      }
+      .edit {
+        gap: 8px;
+      }
+      .paper {
+        padding: 0 6px 0 11px;
+      }
+      .paper > svg {
+        display: none;
+      }
+      .deal,
+      .paper {
+        height: 46px;
+      }
+      .deal {
+        padding-inline: 10px;
+        gap: 5px;
+        font-size: 14px;
+      }
+      textarea {
+        white-space: pre-wrap;
+        height: 2.9em;
+        font-size: 16px;
+      }
+      .paper,
+      .deal {
+        height: 64px;
+      }
+      .hint {
+        font-size: 12px;
+        letter-spacing: 0;
+      }
+      .tools {
+        gap: 4px;
+        margin: 28px auto 18px;
+      }
+      .suits {
+        gap: 2px;
+      }
+      .suits button {
+        padding: 7px 12px;
+        font-size: 15px;
+      }
+      .keys {
+        gap: 16px 4vw;
+        max-width: 384px;
+        margin: auto;
+      }
+      .choice {
+        gap: 6px;
+      }
+      .tile {
+        font-size: clamp(50px, 15vw, 74px);
+      }
+    }
+    #example {
+      color: #ffe0a2;
+      text-decoration: underline;
+      text-underline-offset: 4px;
+    }
+    #hand.draw {
+      font-size: 8.8cqw;
+      white-space: nowrap;
+    }
+    @media (max-width: 740px) {
+      #hand.draw {
+        font-feature-settings: "ss01";
+        font-size: 16.55cqw;
+        min-height: 2.62em;
+        padding-top: 1.41em;
+      }
+      header {
+        padding-inline: 6px;
+      }
+      .paper {
+        align-items: center;
+      }
+      textarea {
+        letter-spacing: 0.02em;
+      }
+    }
+    @media (max-width: 360px) {
+      .brand {
+        letter-spacing: 0.06em;
+      }
+      .brand svg {
+        width: 27px;
+      }
+      .suits button {
+        padding-inline: 8px;
+      }
+    }
+  </style>
+  <main>
+    <svg class="corner" viewBox="0 0 46 46">
+      <path id="corner" d="M1 46V1H46M8 33V8H33V17H17V33H8M23 23H38M23 23V38" />
+    </svg>
+    <svg class="corner" viewBox="0 0 46 46"><use href="#corner" /></svg>
+    <svg class="corner" viewBox="0 0 46 46"><use href="#corner" /></svg>
+    <svg class="corner" viewBox="0 0 46 46"><use href="#corner" /></svg>
+    <header>
+      <div class="brand">
+        <svg viewBox="0 0 54 42" fill="currentColor" aria-hidden="true">
+          <g transform="translate(2 10) rotate(-16 14 14)">
+            <rect width="27" height="27" rx="5" />
+            <circle cx="13.5" cy="13.5" r="5.5" fill="#b2291e" />
+          </g>
+          <g transform="translate(25 4) rotate(13 13 13)">
+            <rect width="26" height="26" rx="5" stroke="#073b2f" stroke-width="2.5" />
+            <g fill="#b2291e">
+              <circle cx="8" cy="8" r="3" />
+              <circle cx="8" cy="18" r="3" />
+              <circle cx="18" cy="8" r="3" />
+              <circle cx="18" cy="18" r="3" />
+            </g>
+          </g></svg
+        >MAAJEUK
+      </div>
+      <a href="Maajeuk.ttf" download
+        ><svg class="icon" viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5" /></svg
+        >下載字體</a
+      >
+    </header>
+    <h1>
+      <span>麻雀體</span><b class="seal">香<br />港</b>
+    </h1>
+    <p class="note">打得出，摸得到</p>
+    <div class="table">
+      <div id="hand" aria-live="polite"></div>
+      <div class="rail"></div>
+    </div>
+    <div class="edit">
+      <div class="paper">
+        <svg class="icon" viewBox="0 0 24 24"><path d="m4 16 13-13 4 4-13 13-5 1zM14 6l4 4" /></svg>
+        <textarea
+          rows="1"
+          id="entry"
+          aria-label="輸入牌名"
+          placeholder="試吓打「一萬二筒三索」"
+          spellcheck="false"
+          autocomplete="off"
+        ></textarea>
+        <button id="clear" aria-label="清枱" title="清枱">
+          <svg class="icon" viewBox="0 0 24 24"><path d="m6 6 12 12M6 18 18 6" /></svg>
+        </button>
+      </div>
+      <button class="deal">
+        <svg class="icon" viewBox="0 0 24 24">
+          <path
+            d="M3 6h3c5 0 6 12 12 12h3m-3-3 3 3-3 3M3 18h3c1 0 2-.8 3-2M15 8q1-2 3-2h3m-3-3 3 3-3 3"
+          /></svg
+        >洗牌
+      </button>
+    </div>
+    <p class="hint">打牌名，或者撳下面嘅牌。 <button id="example">試吓「摸發」</button></p>
+    <div class="tools"><div class="suits" aria-label="牌種" role="group"></div></div>
+    <div class="keys"></div>
+  </main>
+  <script>
+    const entry = document.querySelector("#entry");
+    const hand = document.querySelector("#hand");
+    const suits = document.querySelector(".suits");
+    const keys = document.querySelector(".keys");
+    const ranks = [..."一二三四五六七八九"];
+    const groups = ["萬", "筒", "索"]
+      .map((s) => ranks.map((n) => n + s))
+      .concat([[..."東南西北中發白"]]);
+    const wallTiles = groups.flat();
+    const start = "一萬二萬三萬三筒四筒五筒一索二索三索中中中發";
+    const example = document.querySelector("#example");
+    example.onclick = () => replace(entry.value === start ? start + "摸發" : start);
+    function render() {
+      hand.classList.toggle("draw", entry.value.includes("摸"));
+      example.textContent = entry.value === start ? "試吓「摸發」" : "還原手牌";
+      hand.textContent = entry.value;
+      hand.scrollLeft = hand.scrollWidth;
+    }
+    function replace(value) {
+      entry.value = value;
+      entry.scrollLeft = 0;
+      entry.scrollTop = 0;
+      render();
+    }
+    function selectSuit(i) {
+      for (const button of suits.children)
+        button.setAttribute("aria-pressed", button === suits.children[i]);
+      keys.replaceChildren(
+        ...groups[i].map((name) => {
+          const key = document.createElement("button");
+          key.className = "choice";
+          key.innerHTML = '<span class="tile" aria-hidden="true">' + name + "</span>" + name;
+          key.onclick = () => {
+            entry.setRangeText(name, entry.selectionStart, entry.selectionEnd, "end");
+            entry.scrollTop = entry.scrollHeight;
+            entry.scrollLeft = entry.scrollWidth;
+            render();
+          };
+          return key;
+        }),
+      );
+    }
+    for (const [i, label] of ["萬子", "筒子", "索子", "番子"].entries()) {
+      const button = document.createElement("button");
+      button.textContent = label;
+      button.onclick = () => selectSuit(i);
+      suits.append(button);
+    }
+    entry.oninput = render;
+    entry.onbeforeinput = (e) => {
+      if (e.inputType === "insertLineBreak") e.preventDefault();
+    };
+    document.querySelector("#clear").onclick = () => {
+      replace("");
+      entry.focus();
+    };
+    document.querySelector(".deal").onclick = () => {
+      const wall = Array.from({ length: 136 }, (_, i) => Math.floor(i / 4));
+      const draw = Array.from(
+        { length: 13 },
+        () => wall.splice(Math.floor(Math.random() * wall.length), 1)[0],
+      );
+      replace(
+        draw
+          .sort((a, b) => a - b)
+          .map((i) => wallTiles[i])
+          .join(""),
+      );
+    };
+    selectSuit(0);
+    replace(start);
+  </script>
+</html>
