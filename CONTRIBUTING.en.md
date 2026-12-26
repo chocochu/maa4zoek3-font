@@ -37,7 +37,7 @@ CI builds both languages and checks message keys and placeholders. CI runs each 
 
 ### Build the release ZIPs
 
-After rebuilding and testing, run `bun run release` in a Git checkout. It packages the working copies of tracked files into desktop, source and web ZIPs under `dist/`. It stops on untracked files. Review the source list and keep personal records outside Git.
+After rebuilding and testing, commit the files you intend to ship. Run `bun run release` to package the current Git commit into desktop, source and web ZIPs under `dist/`. Staged and unstaged edits and untracked files stay out. The script prints the commit ID, stores it in each ZIP comment and reads back every entry to check its contents.
 
 ### Check the game models
 

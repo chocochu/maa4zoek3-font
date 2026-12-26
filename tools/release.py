@@ -1,50 +1,63 @@
-"""Package the tested working tree, including only Git-tracked paths."""
+"""Package the committed HEAD snapshot, even from a dirty checkout."""
 
+from io import BytesIO
 from pathlib import Path
 from subprocess import check_output
+from tarfile import open as open_tar
 from tomllib import loads
 from zipfile import ZIP_DEFLATED, ZipFile, ZipInfo
 
 ROOT = Path(__file__).resolve().parents[1]
 DIST = ROOT / "dist"
-PROJECT = loads((ROOT / "pyproject.toml").read_text())["project"]
-NAME = PROJECT["name"]
-VERSION = f"{NAME}-{PROJECT['version']}"
 
 
-def archive(name, files, prefix=""):
+def snapshot():
+    commit = check_output(["git", "rev-parse", "HEAD"], cwd=ROOT).strip()
+    data = check_output(["git", "archive", "--format=tar", commit], cwd=ROOT)
+    files = {}
+    with open_tar(fileobj=BytesIO(data)) as tree:
+        for entry in tree:
+            if entry.isdir():
+                continue
+            if not entry.isfile():
+                raise ValueError(f"Unsupported release entry {entry.name}")
+            files[entry.name] = tree.extractfile(entry).read()
+    return commit, files
+
+
+def archive(commit, name, files, prefix=""):
     path = DIST / f"{name}.zip"
     temp = path.with_suffix(".zip.tmp")
+    entries = {prefix + key: files[key] for key in sorted(files)}
     with ZipFile(temp, "w") as out:
-        for entry, data in sorted(files.items()):
+        out.comment = commit
+        for entry, data in entries.items():
             # ZipInfo defaults to a fixed timestamp, independent of checkout time.
-            info = ZipInfo(prefix + entry)
+            info = ZipInfo(entry)
+            info.create_system = 3
             info.external_attr = 0o100644 << 16
             out.writestr(info, data, compress_type=ZIP_DEFLATED)
     with ZipFile(temp) as out:
-        if out.testzip() or len(out.namelist()) != len(files):
-            raise ValueError(f"Corrupt archive: {temp}")
+        if out.comment != commit or out.namelist() != list(entries):
+            raise ValueError(f"Unexpected archive contents in {temp}")
+        for entry, data in entries.items():
+            if out.read(entry) != data:
+                raise ValueError(f"Incorrect bytes for {entry} in {temp}")
     temp.replace(path)
     print(f"{path.name} ({len(files)} files)")
 
 
 def main():
-    def paths(*args):
-        return (
-            check_output(["git", "ls-files", "-z", *args], cwd=ROOT)
-            .decode()
-            .split("\0")[:-1]
-        )
-
-    untracked = paths("--others", "--exclude-standard")
-    if untracked:
-        raise SystemExit(f"Review untracked files before packaging: {untracked}")
-    files = {name: (ROOT / name).read_bytes() for name in paths()}
+    commit, files = snapshot()
+    print(f"Packaging commit {commit.decode()} (excluding local edits)")
+    project = loads(files["pyproject.toml"].decode())["project"]
+    family = project["name"]
+    version = f"{family}-{project['version']}"
     licenses = {
         name: files[name]
         for name in ("licenses/OFL.txt", "licenses/I.Mahjong-LICENSE.md")
     }
-    ttf = f"{NAME}.ttf"
+    ttf = f"{family}.ttf"
     desktop = {
         ttf: files[f"fonts/{ttf}"],
         "Styles.rtf": files["examples/Styles.rtf"],
@@ -62,8 +75,8 @@ def main():
         **{
             name: files[name]
             for name in (
-                f"fonts/{NAME}.css",
-                f"fonts/{NAME}.woff2",
+                f"fonts/{family}.css",
+                f"fonts/{family}.woff2",
                 "LICENSE-MIT",
                 "LICENSE-APACHE",
             )
@@ -73,9 +86,9 @@ def main():
     if any("maajeuk" in path.lower() for path in files):
         raise SystemExit("Legacy Maajeuk filenames in the release.")
     DIST.mkdir(exist_ok=True)
-    archive(VERSION, desktop, VERSION + "/")
-    archive(VERSION + "-source", files, VERSION + "/")
-    archive(NAME + "-web", web)
+    archive(commit, version, desktop, version + "/")
+    archive(commit, version + "-source", files, version + "/")
+    archive(commit, family + "-web", web)
 
 
 if __name__ == "__main__":
