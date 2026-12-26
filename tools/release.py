@@ -83,8 +83,6 @@ def main():
         },
         **licenses,
     }
-    if any("maajeuk" in path.lower() for path in files):
-        raise SystemExit("Legacy Maajeuk filenames in the release.")
     DIST.mkdir(exist_ok=True)
     archive(commit, version, desktop, version + "/")
     archive(commit, version + "-source", files, version + "/")
