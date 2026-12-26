@@ -19,7 +19,7 @@ bun run test
 
 - `bun run build` runs `build:fonts` before `build:web` so the page picks up the new font and tile vocabulary.
 - `bun run check` generates the translation types, then runs `bun fmt --check`, `bun check` and `bun lint`. Use `bun fmt` to apply formatting.
-- `bun run test` runs the font tests and both models. Use `bun run test:fonts` or `bun run test:models` for one suite.
+- `bun run test` runs the font tests and all six models. Use `bun run test:fonts` or `bun run test:models` for one suite.
 
 The first font build fetches two upstream fonts at pinned commits and verifies their SHA-256 digests. Subsequent builds reuse `.cache/`. Run `bun run build:fonts` to rebuild the TTF, WOFF2, [tile vocabulary](web/src/tiles.ts) and independent wall and table fonts. The tests use the wall font to cross-check tile inventory. CI rebuilds the fonts and checks for stale outputs.
 
@@ -33,24 +33,28 @@ Run `bun dev` from the repository root. Vite loads [the entry point](web/src/mai
 
 Run `bun run build:web` to build the site and `bun run preview` to serve it locally. Copy the contents of `web/dist/` to a static host. Git ignores this generated folder.
 
-CI builds both languages and checks message keys and placeholders. Both TLA-Py models run as separate jobs.
+CI builds both languages and checks message keys and placeholders. CI runs each TLA-Py model in a separate job.
 
 ### Build the release ZIPs
 
 After rebuilding and testing, run `bun run release` in a Git checkout. It packages the working copies of tracked files into desktop, source and web ZIPs under `dist/`. It stops on untracked files. Review the source list and keep personal records outside Git.
 
-### Check turns and claims
+### Check the game models
 
-After rebuilding the font, run either optional model from the project root. Both use [TLA-Py’s Python engine](https://tla-py.com/llms.txt) to shape the actual font with HarfBuzz.
+Run `bun run test:models` after rebuilding the fonts, or choose one command below. The [TLA-Py Python engine](https://tla-py.com/llms.txt) explores the allowed actions and compares the results with the compiled font shaped by HarfBuzz.
 
-```sh
-bun run test:turns
-bun run test:claims
-```
+Local runs and CI discover the same files with `bun run test:models --list`. For a new `tests/model_NAME.py`, add the matching `test:NAME` shortcut in [package.json](package.json).
 
-The [turn model](tests/model_turns.py) deals a separate 136-tile wall and compares all four hands, rivers, exposed sets, remaining wall and turn after each command. A rejected win must leave the discard in its original river. Sorting, making a move and undoing it must restore the previous position with only the loose tiles reordered. Eleven deals branch through two East discards using selected tiles and the first available chow. Fourteen more follow selected paths through exhaustion or wins, including every opponent pairing and two chances to interrupt a later win. These cases use the default rules. The regular tests cover [competing wins at different minimums](docs/en/playing.md#competing-claims) and settlement after exposed sets, self-draws, discard wins and draws.
+| Command | What the model checks |
+| --- | --- |
+| [`bun run test:turns`](tests/model_turns.py) | Deals an independent 136-tile wall. Checks each hand, river, exposed set, next seat, wall count, opponent score, rejected moves and undo. Fourteen deals branch through two East discards. Fourteen more follow selected paths to wins or exhaustion. |
+| [`bun run test:claims`](tests/model_claims.py) | Explores up to four commands after the first discard in three deals at each minimum from 0 to 3番. Checks prompts, taking or passing, rejected calls, settlement and undo. |
+| [`bun run test:interruptions`](tests/model_interruptions.py) | Tests 11 positions at all four minimums. Covers competing winners, 食糊 before a meld, 槓 before 上, skipped and revisited seats, the last discard, early settlement and undo. |
+| [`bun run test:scoring`](tests/model_scoring.py) | Uses recursive hand decomposition to check pattern seals and totals for 21 hand examples. Varies the winning tile source and seven rule settings, including seat and round winds, minimums and caps. |
+| [`bun run test:settlement`](tests/model_settlement.py) | Reads the four signed amounts from each receipt’s colour layers. Checks all 16 winner and payer pairs at 0–13番 plus 流局. Replays 11 games to verify receipt selection, unchanged tiles and undo. |
+| [`bun run test:rules`](tests/model_rules.py) | Tests 220 combinations of four minimums, eleven caps and five round settings. Checks both languages, the initial deal, the final hands and rivers of an exhausted wall, a chain of calls and a wind-dependent win. |
 
-The [claim model](tests/model_claims.py) explores up to four commands after a fixed first discard on each of three deals, with minimums from 0 to 3番. It checks the prompts, all 136 tiles, claims, win and settlement, and compares undo with retyping the shorter line. A rejected call must leave East’s hand unchanged, even when the tiles form a winning hand below the minimum. A draw or meld ends the decision unless undone. A pass covers all calls on that discard. The result applies only to these windows and the actions in the model.
+The turn model tries every distinct legal East discard at selected positions after a call or draw on six deals. Elsewhere it uses a smaller selection of discards. Try `開枱001484摸打四萬` to see North’s 槓 take precedence over South’s 上, then type `北碰` to claim North’s 東. An invalid seat-specific pung can display an earlier discard while 錯 is visible. The model checks tile inventory, unchanged melds and East’s tiles, and full restoration after undo. A successful run covers only the positions and choices defined in each model.
 
 ## Making a change
 

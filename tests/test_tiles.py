@@ -315,6 +315,25 @@ def record_cases(cases):
     ) + ["orphans", "closed", "win"]
 
 
+def winning_patterns(tiles, groups, outcome, seat=None, wind=None, replacement=False):
+    """Use the last tile as the winning tile, with wind faces numbered 27–30."""
+    counts = Counter([*tiles, *(t for group in groups for t in group)])
+    patterns = verdict(tiles, groups, replacement)
+    assert patterns.pop() == "win", (tiles, groups)
+    if outcome == "claimed":
+        if counts[tiles[-1]] == 3 and "hiddenPungs" in patterns:
+            patterns.remove("hiddenPungs")
+        if "gates" in patterns and not all(
+            wins(tiles[:-1] + [tile])
+            for tile in range(tiles[-1] // 9 * 9, tiles[-1] // 9 * 9 + 9)
+        ):
+            patterns.remove("gates")
+    for t, bonus in ((seat, "seatWind"), (wind, "roundWind")):
+        if t is not None and counts[t] >= 3:
+            patterns.append(bonus)
+    return patterns + [outcome]
+
+
 def reference_score(hand):
     # Independently score the expected decomposition, using the combined
     # dragon values rather than the individual additions used in the font.
@@ -329,6 +348,7 @@ def reference_score(hand):
         value += 5
     else:
         value += sum(t in hand for t in ("redSet", "greenSet", "whiteSet"))
+    value += int("seatWind" in hand) + int("roundWind" in hand)
     value += int("closed" in hand) + int("runs" in hand)
     value += 3 * sum(t in hand for t in ("triples", "mixed", "mixedEnds"))
     value += 7 * int("pure" in hand) + 8 * int("hiddenPungs" in hand)

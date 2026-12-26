@@ -18,5 +18,5 @@
     "noImplicitReturns": true,
     "noFallthroughCasesInSwitch": true
   },
-  "include": ["web"]
+  "include": ["web", "tools/*.ts"]
 }

@@ -6,7 +6,7 @@ import tla_py as tla
 
 from maa4zoek3.calls import GROUPS
 from tests.test_game import TILES, full_wall, inventory, ordered_rack, shape
-from tests.test_tiles import verdict
+from tests.test_tiles import reference_score, verdict, winning_patterns
 
 seed = ""
 history = ()
@@ -46,9 +46,17 @@ class _Table:
     def _can_win(self, seat, tile):
         return "win" in verdict(self.hands[seat] + [tile], self.sets[seat])
 
-    def _loss(self, seat, tile, drawn=False):
+    def _loss(self, seat, tile, drawn=False, replacement=False):
         # The status panel holds the winning tile, outside the loose rack.
         self.result = f"status{seat + 4}_{tile}_{drawn}"
+        patterns = winning_patterns(
+            self.hands[seat] + [tile],
+            self.sets[seat],
+            "win" if drawn else "claimed",
+            27 + seat,
+            replacement=replacement,
+        )
+        self.outcome = f"out{seat}_{self.seat}_{reference_score(patterns)}"
         self.phase = "lost"
 
     def _discard(self, tile):
@@ -121,7 +129,7 @@ class _Table:
                 if len(group) == 4:
                     tile = self.wall.pop()
                     if self._can_win(self.seat, tile):
-                        self._loss(self.seat, tile, True)
+                        self._loss(self.seat, tile, True, replacement=True)
                         return
                 else:
                     tile = hand.pop()
@@ -446,7 +454,11 @@ def position_matches() -> bool:
             g.startswith(("live", "may", "passHint", "drawHint")) for g in names
         ), table.line
         paid = shape(table.line + "埋單睇牌")[0]
-        outcome = next(g for g in names if g.startswith("out"))
+        outcome = table.outcome
+        assert [g for g in names if g.startswith("out")] == [outcome], (
+            table.line,
+            outcome,
+        )
         assert [g.replace(outcome, "bill" + outcome[3:]) for g in names] == paid, (
             table.line
         )
