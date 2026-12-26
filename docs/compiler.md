@@ -1,0 +1,28 @@
+# 字體點樣打一鋪麻雀
+
+[English](en/compiler.md)
+
+揀 Board，打 `開枱033摸打一萬`。原文會留低，每次改字，排字引擎都會由個種子開始，跟字體入面嘅替換規則重播成鋪牌。編輯器唔使另外儲存牌局。成行字要一齊排，先至讀得晒。
+
+## 點睇字形名
+
+[Emitter](../maa4zoek3/runtime/emitter.py) 用 GDEF 標記記低睇唔到嘅牌局狀態。每組替換規則可以用 `UseMarkFilteringSet` 揀要讀邊啲標記。例如檢查碰牌嗰陣，就可以跳過打牌同嗌碰之間嘅摸牌次數。用 `@` 開頭嘅名代表一組字形。
+
+| 字形 | 意思 |
+| --- | --- |
+| `digit0_0`、`digit1_3`、`digit2_3` | 種子 033，開頭個零會保留 |
+| `Ldodraw`、`Ldoplay0` | 摸牌，再打一萬。牌面跟萬、筒、索、番嘅次序，由 0 編到 33。 |
+| `wallSlot52`、`progress1` | 派完牌之後第一個位，同埋已經摸咗一隻 |
+| `held0_0`、`thrown1_22` | 東家手上有一萬，南家打咗五索。東南西北分別係 0、1、2、3。 |
+| `liveRack`、`history0` | 重播東家手牌嘅起點，同埋牌譜入面嘅一萬 |
+| `invalid`、`faan3` | 唔合法嘅指令提示，同埋三番嘅總數 |
+
+## 排字次序
+
+1. [compiler.py](../maa4zoek3/compiler.py) 讀設定、預洗牌同開局指令。先認簡寫同處理「返去」，再交畀 [commands.py](../maa4zoek3/runtime/commands.py) 檢查出牌次序。
+2. [wall.py](../maa4zoek3/runtime/wall.py) 派 52 隻牌，預留牌頭摸牌同牌尾補牌嘅位置。[turns.py](../maa4zoek3/runtime/turns.py) 試排各家打出嚟嘅牌。每次對手嗌牌，[game.py](../maa4zoek3/game.py) 都要重新計過之後邊家摸邊隻。
+3. 趁打出嚟嗰隻牌仲喺度，[wins.py](../maa4zoek3/runtime/wins.py) 先檢查有邊家可以食糊。[claims.py](../maa4zoek3/runtime/claims.py) 核對邊家出牌、牌面同之前過咗幾次。[history.py](../maa4zoek3/runtime/history.py) 整理東家嘅指令，交畀手牌程式重播。
+4. [hand.py](../maa4zoek3/hand.py) 每步都會檢查之前過咗嘅機會。重播完，嗌錯牌就要還返隻牌，槓錯就要退返補牌。剩低嘅機會決定下一步有咩提示。
+5. [board.py](../maa4zoek3/runtime/board.py) 排好手牌同牌河。[settlement.py](../maa4zoek3/runtime/settlement.py) 將贏家嘅牌交畀同一套手牌程式計番。計完番先可以揀啱張單。
+
+要睇清楚每組規則幾時生效，跟住 `program()` 入面嘅 `before`、`before_move`、`after_moves` 同 `after_score` 睇。Python 產生規則嘅次序同排字時執行嘅次序可以唔同。搬完規則，重新編譯，比對輸出，再跑[字體同模型測試](../CONTRIBUTING.md)。

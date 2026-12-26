@@ -24,7 +24,12 @@ from .hand import (
 )
 from .layout import layout
 from .offers import decisions
-from .runtime import opening, runtime
+from .runtime import replay
+from .runtime.board import place_table, resume
+from .runtime.claims import pass_rules
+from .runtime.commands import opening
+from .runtime.emitter import Emitter
+from .runtime.wins import checks
 from .table import Artwork, join, series
 from .tiles import LANGUAGES, game_words, stylistic_sets, tile_input
 
@@ -221,18 +226,19 @@ def program(a):
         ],
         "IgnoreMarks",
     )
-    check_live, paint_live, pass_checks, settle, plans = runtime(
-        put, group, stage, commands
-    )
+    live = Emitter(put, group, stage, commands)
+    plans = replay(live)
+    pass_checks = pass_rules(live)
     stage("CleanShow", ["sub [doshow dosort] by NULL;"])
     put("rackStart", True)
     put("checkWin")
     group("payers", [put("pay" + str(i)) for i in range(4)])
     before = steps
     steps = []
-    check_live()
+    checks(live)
     decisions(put, group, stage, commands)
-    paint_live()
+    settle = resume(live, plans)
+    place_table(live, plans)
     post = layout(a, put, group, sorted(prefixes), plans)
     stage("Clean", ["sub [@tokens @gameKeys] by uni932F;"])
     stage("Spacer", ["sub rackStart by offset;"])

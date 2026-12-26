@@ -85,7 +85,7 @@ CI 會編譯兩個語言版本，核對訊息鍵同預留位。六個 TLA-Py 模
 
 [rules.py](maa4zoek3/rules.py) 定義行頭嘅設定。[qualify.py](maa4zoek3/qualify.py) 會試砌手牌，判斷對手夠唔夠番食糊、幾時要出提示同過咗之後點處理。改牌型番數嗰陣，記得同步更新一至三番起糊嘅判斷同最後計番嘅規則。
 
-[compiler.py](maa4zoek3/compiler.py) 將計番同牌局接埋。[runtime.py](maa4zoek3/runtime.py) 產生 OpenType 規則，排字嗰陣派牌同重播。[game.py](maa4zoek3/game.py) 決定對手幾時嗌牌。每次有人嗌牌，都要重新計過跟住邊家摸邊隻，先可以再嗌。每個對手最多開一副，所以最多重計三次。
+[compiler.py](maa4zoek3/compiler.py) 將計番同牌局接埋。[牌局編譯器](maa4zoek3/runtime/)（[字形同排字次序](docs/compiler.md)） 產生 OpenType 規則，排字嗰陣派牌同重播。[game.py](maa4zoek3/game.py) 決定對手幾時嗌牌。每次有人嗌牌，都要重新計過跟住邊家摸邊隻，先可以再嗌。每個對手最多開一副，所以最多重計三次。
 
 [styles.py](maa4zoek3/styles.py) 最後加上三款字款。`MODE` 軸透過 MVAR 改行高。Wide 會換成橫排用嘅圖案，再調整定位點。三款字款共用同一套指令同牌局狀態。
 

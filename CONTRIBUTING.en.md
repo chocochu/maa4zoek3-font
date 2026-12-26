@@ -74,7 +74,7 @@ The playground uses `ss07` for the game pieces and `ss08` for the separate table
 
 [rules.py](maa4zoek3/rules.py) defines the typed settings. [qualify.py](maa4zoek3/qualify.py) checks the 1–3番 threshold on temporary hands for opponents, offers and passes. Keep its predicates aligned with the final scorer when changing pattern values.
 
-[compiler.py](maa4zoek3/compiler.py) combines hand scoring and play. [runtime.py](maa4zoek3/runtime.py) emits OpenType rules to deal and replay every record. [game.py](maa4zoek3/game.py) chooses opponent calls. Each accepted call changes who draws next, so the font recalculates the remaining draws before considering another call. One set per opponent bounds this at three recalculations.
+[compiler.py](maa4zoek3/compiler.py) combines hand scoring and play. The [runtime](maa4zoek3/runtime/) (see the [glyph and lookup guide](docs/en/compiler.md)) emits OpenType rules to deal and replay every record. [game.py](maa4zoek3/game.py) chooses opponent calls. Each accepted call changes who draws next, so the font recalculates the remaining draws before considering another call. One set per opponent bounds this at three recalculations.
 
 [styles.py](maa4zoek3/styles.py) adds the named styles after the game is compiled. The `MODE` axis changes line metrics through MVAR. Wide substitutes the compact artwork and moves its anchors. The styles share the same commands and game state.
 
