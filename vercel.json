@@ -9,5 +9,5 @@
       "headers": [{ "key": "Cache-Control", "value": "public, max-age=31536000, immutable" }]
     }
   ],
-  "ignoreCommand": "test -n \"$VERCEL_GIT_PREVIOUS_SHA\" && git diff --quiet \"$VERCEL_GIT_PREVIOUS_SHA\" HEAD -- web docs fonts examples/web.html licenses LICENSE-MIT LICENSE-APACHE project.inlang package.json bun.lock bunfig.toml tsconfig.json vercel.json .vercelignore || exit 1"
+  "ignoreCommand": "sh web/ignore-build.sh"
 }
