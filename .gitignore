@@ -12,6 +12,7 @@ __pycache__/
 
 /dist/
 /web/dist/
+/.vercel/
 
 node_modules/
 

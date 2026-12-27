@@ -41,13 +41,15 @@ Run `bun run build:web` to build the site and `bun run preview` to serve it loca
 
 Edit the public site and repository URLs in [site.ts](web/site.ts). [discovery.ts](web/discovery.ts) generates both language pages, search and sharing metadata, the `llms.txt` index and the full guides in `llms-full.txt`. The share image and favicons live in [web/public/](web/public/).
 
-The production page preloads the same hashed WOFF2 URL as the stylesheet. Vite preview and the generated `web/dist/_headers` give only that URL a one-year immutable cache lifetime. If your host ignores `_headers`, apply its rule in the host configuration, including any deployment path prefix. Keep the HTML and stable `fonts/` downloads revalidatable.
+Vercel deploys `main` to [maa4zoek3.chocology.dev](https://maa4zoek3.chocology.dev/). [vercel.json](vercel.json) runs the web build when the site or its inputs change, including the fonts and guides. Vercel, Vite preview and `web/dist/_headers` cache the preloaded, fingerprinted WOFF2 for one year. The HTML and fixed download URLs stay revalidatable.
 
 CI builds both languages and checks message keys and placeholders. CI runs each TLA-Py model in a separate job.
 
-### Build the release ZIPs
+### GitHub Releases
 
-After rebuilding and testing, commit the files you intend to ship. Run `bun run release` to package the current Git commit into desktop, source and web ZIPs under `dist/`. Staged and unstaged edits and untracked files stay out. The script prints the commit ID, stores it in each ZIP comment and reads back every entry to check its contents.
+Run `bun run release` to check the desktop, source and web ZIPs locally. It packages only the current commit, writes its ID into each ZIP comment and verifies every entry in `dist/`.
+
+To publish, push the tested commit to `main`, then push a new tag matching `v` plus the version in [pyproject.toml](pyproject.toml), for example `v1.0.0`. [GitHub Actions](.github/workflows/check.yml) publishes the three ZIPs with generated release notes once the fonts, website and all six models pass. The tag and ZIPs must still point to that commit.
 
 ### Check the game models
 

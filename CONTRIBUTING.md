@@ -43,13 +43,15 @@ bun run test
 
 網站同 GitHub 網址喺 [site.ts](web/site.ts) 改。[discovery.ts](web/discovery.ts) 會產生廣東話同英文首頁、搜尋同分享資料、`llms.txt` 文件索引同 `llms-full.txt` 全文。分享圖同網站圖示放喺 [web/public/](web/public/)。
 
-網站會預載樣式表用緊嗰個 WOFF2，檔名有內容雜湊值。本機預覽同編譯出嚟嘅 `web/dist/_headers` 都只會將呢個網址快取一年。主機唔支援 `_headers` 嘅話，就喺主機設定套用入面嗰條規則，放喺子目錄就加埋路徑前綴。HTML 同 `fonts/` 入面嘅固定下載網址要保留重新驗證嘅功能。
+網站、字體或者手冊有改動，推上 `main` 之後，Vercel 就會按 [vercel.json](vercel.json) 嘅設定更新 [maa4zoek3.chocology.dev](https://maa4zoek3.chocology.dev/)。Vercel、本機預覽同 `web/dist/_headers` 都只會將檔名有雜湊值嘅預載 WOFF2 快取一年。HTML 同固定下載網址會重新驗證。
 
 CI 會編譯兩個語言版本，核對訊息鍵同預留位。六個 TLA-Py 模型會分開跑。
 
-### 打包發行檔
+### 發佈 GitHub Release
 
-編譯同測試完，先將準備發佈嘅檔案 commit。跑 `bun run release` 會將目前嘅 Git commit 打包，喺 `dist/` 產生桌面版、源碼同網頁版三個 ZIP。未 commit 嘅改動（包括已暫存嘅改動）同未追蹤嘅檔案都唔會打包。程式會印出 commit ID，寫埋入每個 ZIP 嘅註解，再逐個檔案讀返出嚟核對。
+喺本機跑 `bun run release`，就會用目前嘅 commit 喺 `dist/` 打包桌面版、源碼同網頁版三個 ZIP。程式會喺每個 ZIP 嘅註解寫低 commit ID，再逐個檔案核對。
+
+準備發佈嗰陣，先將測試好嘅 commit 推上 `main`，再推一個新 tag。個名係 `v` 加 [pyproject.toml](pyproject.toml) 入面嘅版本號，例如 `v1.0.0`。字體、網站同六個模型都通過測試之後，[GitHub Actions](.github/workflows/check.yml) 會核對 tag 同三個 ZIP 嘅 commit ID，自動發佈同附上更新紀錄。
 
 ### 核對牌局模型
 
