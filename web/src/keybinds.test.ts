@@ -1,7 +1,7 @@
 import { expect, test } from "bun:test";
-import { actions, move, shortForms, tileInputs, verbKeys } from "./inputs.ts";
-import { bindingFor, keyParts, type Context } from "./keybinds.ts";
-import { ruleCodes, syntax } from "./tiles.ts";
+import { actions, move, shortForms, tileInputs, verbKeys } from "./inputs";
+import { bindingFor, keyParts, type Context } from "./keybinds";
+import { ruleCodes, syntax } from "./tiles";
 
 function keys(text: string, context: Context) {
   const parts = keyParts(text, context);

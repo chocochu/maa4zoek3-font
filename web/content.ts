@@ -70,18 +70,20 @@ function illustration(kind: string, table: string) {
 export type Illustration = ReturnType<typeof illustration>;
 export type GuideBlock = string | Illustration;
 
+// The standalone guides link to each other. Each combined edition has its own navigation.
+export function guideText(source: string) {
+  return source.replaceAll("\r\n", "\n").replace(/^\[(?:English|廣東話)\]\(.+?\.md\)\n\n/m, "");
+}
+
 export function guide(source: string) {
   const figures: Illustration[] = [];
-  const markdown = source
-    .replaceAll("\r\n", "\n")
-    .replace(/^\[(?:English|廣東話)\]\(.+?\.md\)\n\n/m, "")
-    .replaceAll(
-      /^<!-- maa4zoek3:(\w+) -->\n((?:\|.*\|\n?)+)/gm,
-      (_, style: string, table: string) => {
-        const index = figures.push(illustration(style, table)) - 1;
-        return `<!-- figure:${index} -->\n`;
-      },
-    );
+  const markdown = guideText(source).replaceAll(
+    /^<!-- maa4zoek3:(\w+) -->\n((?:\|.*\|\n?)+)/gm,
+    (_, style: string, table: string) => {
+      const index = figures.push(illustration(style, table)) - 1;
+      return `<!-- figure:${index} -->\n`;
+    },
+  );
   if (markdown.includes("<!-- maa4zoek3:")) throw new Error("Expected a guide example table");
 
   const html = Bun.markdown

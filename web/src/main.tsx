@@ -1,5 +1,5 @@
 import { render } from "preact";
-import { App } from "./App.tsx";
+import { App } from "./App";
 
 const site = document.getElementById("site")!;
 render(<App />, site);

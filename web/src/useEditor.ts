@@ -1,8 +1,8 @@
 import { useLayoutEffect, useRef, useState } from "preact/hooks";
-import { hanNames, latinInput, rackText } from "./rack.ts";
-import { displayText, joinedSpace } from "./specimen.ts";
-import { useRecord } from "./useRecord.ts";
-import { useFontMetrics } from "./useFontMetrics.ts";
+import { hanNames, latinInput, rackText } from "./rack";
+import { displayText, joinedSpace } from "./specimen";
+import { useRecord } from "./useRecord";
+import { useFontMetrics } from "./useFontMetrics";
 
 export const field = {
   rows: 1,

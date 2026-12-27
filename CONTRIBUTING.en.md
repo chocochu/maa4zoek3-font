@@ -27,7 +27,7 @@ The first font build downloads two pinned artwork sources and verifies their SHA
 
 - `bun run build:fonts` builds the public TTF and WOFF2 in `fonts/`. [vocabulary.py](maa4zoek3/vocabulary.py) defines the shared inputs and writes [the site vocabulary](web/src/tiles.ts) and [the offline examples’ script](examples/tiles.js). Edit the compiler and commit the regenerated files. CI rebuilds and checks for a clean tree.
 - `bun run build:experiments` builds [Wall](experiments/wall/README.en.md) and [Table](experiments/table/README.en.md) for local use. Git and the website exclude these four binaries. Font and model checks prepare missing or stale demo fonts automatically. The wall provides an independent inventory check.
-- Set the release version in [pyproject.toml](pyproject.toml). The font revision uses one minor digit and two patch digits, so 1.7.0 becomes 1.700.
+- Set the release version in [pyproject.toml](pyproject.toml). The font revision uses one minor digit and two patch digits, so 1.0.0 becomes 1.000.
 
 ### Landing page
 
@@ -38,6 +38,8 @@ The browser mounts the [Preact app](web/src/App.tsx) in a small [HTML shell](web
 Run `bun dev` from the repository root. Vite loads [the entry point](web/src/main.tsx) and updates components and styles as you edit. The [keyboard](web/src/Keyboard.tsx) and [guide tooltips](web/src/Keybind.tsx) share the same [input parser](web/src/inputs.ts).
 
 Run `bun run build:web` to build the site and `bun run preview` to serve it locally. Copy the contents of `web/dist/` to a static host. Git ignores this generated folder.
+
+Edit the public site and repository URLs in [site.ts](web/site.ts). [discovery.ts](web/discovery.ts) generates both language pages, search and sharing metadata, the `llms.txt` index and the full guides in `llms-full.txt`. The share image and favicons live in [web/public/](web/public/).
 
 The production page preloads the same hashed WOFF2 URL as the stylesheet. Vite preview and the generated `web/dist/_headers` give only that URL a one-year immutable cache lifetime. If your host ignores `_headers`, apply its rule in the host configuration, including any deployment path prefix. Keep the HTML and stable `fonts/` downloads revalidatable.
 

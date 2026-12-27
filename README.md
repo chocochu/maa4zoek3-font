@@ -4,7 +4,7 @@
 
 **打幾隻字，就開得枱。** 用廣東話或者英文同三家對手打麻雀。派牌同計番都由 OpenType 字體搞掂。儲低嗰行字就可以續局。
 
-[安裝版 TTF](fonts/maa4zoek3.ttf) · [網頁版 WOFF2](fonts/maa4zoek3.woff2) · [安裝教學](docs/installation.md)
+[即場試打](https://maa4zoek3.chocology.dev/) · [安裝版 TTF](fonts/maa4zoek3.ttf) · [網頁版 WOFF2](fonts/maa4zoek3.woff2) · [安裝教學](docs/installation.md)
 
 [牌名對照表](docs/tiles-and-hand-records.md) · [開枱玩法](docs/playing.md) · [指令同提示](docs/commands.md) · [自訂規矩](docs/house-rules.md) · [牌型同番數](docs/scoring.md)
 

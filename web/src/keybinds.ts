@@ -1,4 +1,4 @@
-import { ruleCodes, syntax } from "./tiles.ts";
+import { ruleCodes, syntax } from "./tiles";
 import {
   actions,
   dealPattern,
@@ -11,7 +11,7 @@ import {
   tileInputs,
   verbKeys,
   type Tile,
-} from "./inputs.ts";
+} from "./inputs";
 
 type Scope = "tile" | "record" | "game" | "north" | "rule" | "deal";
 type Group = { scope: Scope; inputs: string[] };

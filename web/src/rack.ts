@@ -1,4 +1,4 @@
-import { gameCodes, syntax, ruleCodes } from "./tiles.ts";
+import { gameCodes, syntax, ruleCodes } from "./tiles";
 import {
   actions,
   choices,
@@ -11,7 +11,7 @@ import {
   verbKeys,
   dealPattern,
   unsupported,
-} from "./inputs.ts";
+} from "./inputs";
 
 // For mixed-script static text, prefer full wind and dragon names so
 // adjacent English words cannot turn into ambiguous one-letter codes.

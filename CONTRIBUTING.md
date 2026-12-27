@@ -27,7 +27,7 @@ bun run test
 
 - `bun run build:fonts` 會喺 `fonts/` 產生公開下載嘅 TTF 同 WOFF2。[vocabulary.py](maa4zoek3/vocabulary.py) 定義牌名同指令，亦會寫入[網頁詞表](web/src/tiles.ts)同[離線示範用嘅程式](examples/tiles.js)。要改就改編譯器，重新產生檔案再一齊 commit。CI 會重新編譯，檢查有冇差異。
 - `bun run build:experiments` 會喺本機編譯[開枱](experiments/wall/README.md)同[四方城](experiments/table/README.md)。呢四個字體檔唔會放入 Git 或者網頁。跑字體測試同模型嗰陣，缺少或者過咗期嘅示範字體會自動編譯，方便用「開枱」獨立核對每隻牌嘅數目。
-- 喺 [pyproject.toml](pyproject.toml) 設定發佈版本。字體版本小數點後面第一位係次版本，跟住兩位係修訂號，所以 1.7.0 會寫成 1.700。
+- 喺 [pyproject.toml](pyproject.toml) 設定發佈版本。字體版本小數點後面第一位係次版本，跟住兩位係修訂號，所以 1.0.0 會寫成 1.000。
 
 ### 改網頁同文件
 
@@ -40,6 +40,8 @@ bun run test
 喺專案根目錄跑 `bun dev`。Vite 會載入[入口檔](web/src/main.tsx)，改完元件或者樣式，網頁就會自動更新。[鍵盤](web/src/Keyboard.tsx)同[手冊嘅輸入提示](web/src/Keybind.tsx)都用[同一套規則](web/src/inputs.ts)讀牌名同指令。
 
 用 `bun run build:web` 編譯網站，再用 `bun run preview` 喺本機預覽。將 `web/dist/` 入面嘅檔案全部放上靜態網站就用得。Git 會略過呢個自動產生嘅資料夾。
+
+網站同 GitHub 網址喺 [site.ts](web/site.ts) 改。[discovery.ts](web/discovery.ts) 會產生廣東話同英文首頁、搜尋同分享資料、`llms.txt` 文件索引同 `llms-full.txt` 全文。分享圖同網站圖示放喺 [web/public/](web/public/)。
 
 網站會預載樣式表用緊嗰個 WOFF2，檔名有內容雜湊值。本機預覽同編譯出嚟嘅 `web/dist/_headers` 都只會將呢個網址快取一年。主機唔支援 `_headers` 嘅話，就喺主機設定套用入面嗰條規則，放喺子目錄就加埋路徑前綴。HTML 同 `fonts/` 入面嘅固定下載網址要保留重新驗證嘅功能。
 

@@ -1,11 +1,18 @@
 import { useLayoutEffect, useState } from "preact/hooks";
 import { m } from "../../.cache/paraglide/messages";
-import { useLanguage } from "./language.ts";
-import type { GuideBlock, Illustration } from "../content.ts";
-import { displayText, fontClass } from "./specimen.ts";
-import { Icon } from "./Icon.tsx";
-import { GuideMarkup, KeyText, KeybindTooltip } from "./Keybind.tsx";
-import { bindingFor } from "./keybinds.ts";
+import { useLanguage } from "./language";
+import type { GuideBlock, Illustration } from "../content";
+import { displayText, fontClass } from "./specimen";
+import { Icon } from "./Icon";
+import { GuideMarkup, KeyText, KeybindTooltip } from "./Keybind";
+import { bindingFor } from "./keybinds";
+import apple from "./assets/platforms/apple.svg";
+import chrome from "./assets/platforms/chrome.svg";
+import edge from "./assets/platforms/edge.svg";
+import firefox from "./assets/platforms/firefox.svg";
+import linux from "./assets/platforms/linux.svg";
+import safari from "./assets/platforms/safari.svg";
+import windows from "./assets/platforms/windows.svg";
 
 import tiles from "../../docs/tiles-and-hand-records.md";
 import playing from "../../docs/playing.md";
@@ -27,6 +34,13 @@ const topics = [
   { id: "house-rules", label: m.home_rules, "zh-HK": rules, en: enRules },
   { id: "scoring", label: m.home_scoring, "zh-HK": scoring, en: enScoring },
 ] as const;
+
+const platforms: Record<string, string[]> = {
+  macos: [apple],
+  windows: [windows],
+  linux: [linux],
+  "web-font": [chrome, safari, firefox, edge],
+};
 
 function GuideFigure({ figure }: { figure: Illustration }) {
   const { title, examples, style } = figure;
@@ -88,6 +102,13 @@ function Sections({ page, mode }: { page: typeof installation; mode: Mode }) {
       {page.sections.map(({ id, title, body }) => (
         <details key={id} id={id}>
           <summary>
+            {platforms[id] && (
+              <span class="platforms">
+                {platforms[id].map((src) => (
+                  <img key={src} src={src} alt="" width="24" height="24" loading="lazy" />
+                ))}
+              </span>
+            )}
             <span>
               <KeyText text={title} inControl />
             </span>

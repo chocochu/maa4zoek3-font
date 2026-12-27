@@ -1,9 +1,9 @@
 import { h, type ComponentChildren } from "preact";
 import { useLayoutEffect, useMemo, useRef, useState } from "preact/hooks";
 import { m } from "../../.cache/paraglide/messages";
-import { useLanguage } from "./language.ts";
-import { bindingFor, keyParts, type Context } from "./keybinds.ts";
-import { shortForms, verbKeys, type Tile } from "./inputs.ts";
+import { useLanguage } from "./language";
+import { bindingFor, keyParts, type Context } from "./keybinds";
+import { shortForms, verbKeys, type Tile } from "./inputs";
 
 export function Keybind({
   children,

@@ -4,7 +4,7 @@
 
 Play Hong Kong mahjong in an OpenType font. Type in Cantonese or English to build a hand, count 番 or play against three opponents. Save the line to resume.
 
-[Desktop TTF](fonts/maa4zoek3.ttf) · [Web WOFF2](fonts/maa4zoek3.woff2) · [Installation](docs/en/installation.md)
+[Try it online](https://maa4zoek3.chocology.dev/en.html) · [Desktop TTF](fonts/maa4zoek3.ttf) · [Web WOFF2](fonts/maa4zoek3.woff2) · [Installation](docs/en/installation.md)
 
 [Tile inputs](docs/en/tiles-and-hand-records.md) · [Play a hand](docs/en/playing.md) · [Commands](docs/en/commands.md) · [House rules](docs/en/house-rules.md) · [Scoring](docs/en/scoring.md)
 

@@ -1,9 +1,9 @@
 import { m } from "../../.cache/paraglide/messages";
-import { useLanguage } from "./language.ts";
+import { useLanguage } from "./language";
 import { useLayoutEffect, useState } from "preact/hooks";
-import { needsTile } from "./rack.ts";
-import { code, move, tiles } from "./inputs.ts";
-import { syntax } from "./tiles.ts";
+import { needsTile } from "./rack";
+import { code, move, tiles } from "./inputs";
+import { syntax } from "./tiles";
 
 const gameKeys = ["摸", "過", "上", "碰", "槓", "食糊", "睇牌", "返去", "埋單"] as const;
 const handKeys = ["摸", "打", "上", "碰", "槓", "暗槓", "加槓", "食"] as const;

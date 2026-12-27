@@ -1,5 +1,6 @@
 const paths = {
   download: "M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4",
+  chevron: "m6 9 6 6 6-6",
   tiles: "M4 5h6v14H4zM12 5l6-1 3 14-6 1z",
   score: "M8 15l-1 7 5-3 5 3-1-7M19 9a7 7 0 1 1-14 0 7 7 0 0 1 14 0Z",
   swap: "M3 8h17l-4-4M21 16H4l4 4",
@@ -12,7 +13,7 @@ const paths = {
   keyboard: "M2 5h20v14H2zM6 9h.5m3 0h.5m3 0h.5m3 0h.5M6 12h.5m3 0h.5m3 0h.5m3 0h.5M8 15h8",
 };
 
-export function Icon({ name }: { name: keyof typeof paths | "language" | "watch" }) {
+export function Icon({ name }: { name: keyof typeof paths | "language" }) {
   return (
     <svg viewBox="0 0 24 24" aria-hidden="true">
       {name === "language" ? (
@@ -20,11 +21,6 @@ export function Icon({ name }: { name: keyof typeof paths | "language" | "watch"
           <circle cx="12" cy="12" r="10" />
           <ellipse cx="12" cy="12" rx="4.5" ry="10" />
           <path d="M2 12h20" />
-        </>
-      ) : name === "watch" ? (
-        <>
-          <circle cx="12" cy="12" r="11" fill="currentColor" stroke="none" />
-          <path d="M10 7.5v9l7-4.5z" fill="var(--paper)" stroke="none" />
         </>
       ) : (
         <path d={paths[name]} />

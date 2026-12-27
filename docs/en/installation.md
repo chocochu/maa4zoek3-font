@@ -18,7 +18,7 @@ Right-click `maa4zoek3.ttf` and select **Install**.
 
 Copy `maa4zoek3.ttf` to `~/.local/share/fonts/`, creating the folder if needed.
 
-## <a id="web-font"></a>Web embedding (WOFF2)
+## <a id="web-font"></a>Web (WOFF2)
 
 Put [maa4zoek3.woff2](../../fonts/maa4zoek3.woff2) and [maa4zoek3.css](../../fonts/maa4zoek3.css) in your site’s `fonts/` folder and link the stylesheet in `<head>`.
 

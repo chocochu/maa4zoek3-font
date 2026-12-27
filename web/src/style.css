@@ -85,6 +85,8 @@ header,
 nav,
 header a,
 .actions,
+.hero-actions,
+.hero-actions a,
 .bar,
 .bar div,
 button,
@@ -141,24 +143,19 @@ header nav {
 .downloads {
   display: flex;
   flex-shrink: 0;
-  background: var(--ink);
-  color: var(--paper);
-  border-radius: 8px;
+  border: 1px solid var(--line);
+  border-radius: 9px;
 }
-.download {
+.downloads a {
   gap: 8px;
   font-size: 15px;
   font-weight: 600;
   padding: 11px 14px;
   border-radius: 8px 0 0 8px;
 }
-.download + .download {
-  border-left: 1px solid #faf6e94d;
+.downloads a + a {
+  border-left: 1px solid var(--line);
   border-radius: 0 8px 8px 0;
-}
-.download:hover {
-  background: #17604d;
-  color: white;
 }
 .hero {
   display: grid;
@@ -166,12 +163,26 @@ header nav {
   align-items: center;
   padding: clamp(26px, 2.6vw, 44px) 0 clamp(32px, 3vw, 50px);
 }
-.hero img {
+.hero > img {
   width: 100%;
   height: auto;
   display: block;
 }
-h1 {
+.fallback {
+  max-width: 36rem;
+  padding-block: 48px;
+}
+.fallback h1 {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: clamp(21px, 5vw, 32px);
+}
+.fallback p {
+  margin: 16px 0;
+  color: var(--muted);
+}
+.hero h1 {
   font:
     normal clamp(90px, 11.8vw, 157px)/1 maa4zoek3,
     serif;
@@ -183,7 +194,7 @@ h1 {
   transform: rotate(-3deg);
   transform-origin: left center;
 }
-h1 span {
+.hero h1 span {
   font:
     normal 0.2em/1 maa4zoek3,
     serif;
@@ -215,60 +226,90 @@ h2 {
   line-height: 1.5;
   letter-spacing: -0.01em;
 }
-.hero code,
-#moves code,
 #game-limits code {
   white-space: nowrap;
 }
-#watch {
-  display: inline-flex;
-  align-items: center;
+.hero-actions {
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-top: 22px;
+}
+.hero-actions a {
+  white-space: nowrap;
   gap: 8px;
-  font-weight: 700;
-  margin-top: 14px;
-  min-height: 36px;
+  font-weight: 600;
   text-decoration: none;
 }
-#watch svg {
-  width: 28px;
-  height: 28px;
-  color: var(--accent);
+.hero-actions > a,
+.download-button > a {
+  justify-content: center;
+  min-height: 48px;
+  padding: 0 20px;
+  border-radius: 8px;
+  border: 1px solid #103d3370;
 }
-#demo {
+.downloads a:hover,
+.hero-actions > a:hover,
+#font-formats a:hover {
   color: var(--ink);
-  background: var(--paper);
-  width: min(92vw, 780px);
-  padding: 0 0 20px;
-  border: none;
-  border-radius: 16px;
+  background: #103d330e;
 }
-#demo::backdrop {
-  background: #001d18bd;
-}
-#demo form {
+.download-button {
   display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding: 4px 8px 4px 20px;
+  position: relative;
 }
-#demo button {
+.download-button > a,
+.download-button button {
+  background: var(--ink);
+  color: var(--paper);
+}
+.download-button > a {
+  border-radius: 8px 0 0 8px;
+  padding-right: 16px;
+}
+.download-button button {
+  border-left: 1px solid #faf6e94d;
+  border-radius: 0 8px 8px 0;
   justify-content: center;
   width: 44px;
-  height: 44px;
 }
-#demo video {
-  display: block;
-  width: 100%;
-  height: auto;
-  max-height: 64vh;
-  background: white;
+.download-button button[aria-expanded="true"] svg {
+  transform: rotate(180deg);
 }
-#moves {
-  margin: 16px 20px 10px;
+.download-button > a:hover,
+.download-button button:hover,
+.download-button button[aria-expanded="true"] {
+  background: #17604d;
+  color: white;
 }
-#demo a {
-  margin-inline: 20px;
-  font-weight: 700;
+#font-formats {
+  position: absolute;
+  z-index: 2;
+  top: calc(100% + 8px);
+  left: 0;
+  width: max-content;
+  min-width: 100%;
+  border: 1px solid var(--line);
+  background: var(--paper);
+  border-radius: 12px;
+  padding: 4px;
+  box-shadow: 0 6px 22px #001d1829;
+}
+#font-formats a {
+  border-radius: 8px;
+  min-height: 44px;
+  font-size: 15px;
+  padding-inline: 12px;
+}
+#font-formats a:focus-visible {
+  outline-offset: -2px;
+}
+#font-formats span {
+  color: var(--muted);
+  margin-left: auto;
+  padding-left: 12px;
+  font-size: 14px;
+  font-weight: 400;
 }
 #playground {
   background: radial-gradient(ellipse 72% 350px at 45% 175px, #09684e, #054434);
@@ -613,6 +654,7 @@ h2 {
     font-size: clamp(30px, 7.5vh - 35px, 48px);
   }
 }
+#apps,
 #styles,
 #installation,
 #reference,
@@ -625,6 +667,7 @@ h3 {
   letter-spacing: -0.03em;
   margin: 12px 0;
 }
+#apps p,
 .specimens p,
 #installation p,
 .guides p,
@@ -632,6 +675,35 @@ li,
 details p {
   color: var(--muted);
   line-height: 1.7;
+}
+#apps {
+  text-align: center;
+}
+#apps p {
+  margin: 12px auto 0;
+  text-wrap: balance;
+  word-break: keep-all;
+}
+#apps ul {
+  display: flex;
+  justify-content: center;
+  flex-wrap: wrap;
+  row-gap: 24px;
+  max-width: 948px;
+  margin: 34px auto 0;
+  padding: 0;
+  list-style: none;
+}
+#apps li {
+  flex: 1;
+  font-size: 15px;
+  font-weight: 550;
+  white-space: nowrap;
+}
+#apps img {
+  display: block;
+  object-fit: contain;
+  margin: 0 auto 8px;
 }
 .sample-actions {
   display: flex;
@@ -708,6 +780,21 @@ details p {
 }
 #installation [download] {
   font-weight: 600;
+}
+#installation summary {
+  justify-content: start;
+  align-items: center;
+  gap: 12px;
+}
+#installation summary:after {
+  margin-left: auto;
+}
+.platforms {
+  display: flex;
+  gap: 5px;
+}
+.platforms img {
+  object-fit: contain;
 }
 .install-tiles {
   display: inline-block;
@@ -1105,6 +1192,13 @@ footer.wrap {
 footer strong {
   margin-right: auto;
 }
+footer p {
+  color: var(--muted);
+  font-size: 15px;
+}
+footer p a {
+  text-decoration: underline;
+}
 :lang(zh-HK):is(h2, h3) {
   letter-spacing: 0.005em;
 }
@@ -1135,7 +1229,7 @@ footer strong {
   #language svg {
     display: none;
   }
-  .download {
+  .downloads a {
     padding: 10px 12px;
     font-size: 14px;
   }
@@ -1144,8 +1238,12 @@ footer strong {
   header nav {
     gap: 12px;
   }
-  .download {
+  .downloads a {
     gap: 5px;
+  }
+  .hero-actions > a,
+  .download-button > a {
+    padding-inline: 14px;
   }
 }
 @media (max-width: 760px) {
@@ -1170,7 +1268,7 @@ footer strong {
     gap: 18px;
     padding: 34px 0 20px;
   }
-  h1 {
+  .hero h1 {
     font-size: min(22vw, 110px);
     justify-content: center;
     transform-origin: center;
@@ -1185,7 +1283,11 @@ footer strong {
     text-wrap: balance;
     margin: 10px auto 0;
   }
-  .hero img {
+  .hero-actions {
+    justify-content: center;
+    margin-top: 18px;
+  }
+  .hero > img {
     width: min(78%, 340px);
   }
   #playground {
@@ -1287,6 +1389,7 @@ footer strong {
     width: min(11.11%, 58px);
     padding: 4px 0;
   }
+  #apps,
   #styles,
   #installation,
   #reference,
@@ -1299,8 +1402,21 @@ footer strong {
     flex-direction: column;
     gap: 28px;
   }
+  #apps-title,
   #styles-title {
     font-size: clamp(23px, 6.5vw, 32px);
+  }
+  #apps ul {
+    margin-top: 26px;
+    max-width: 500px;
+  }
+  #apps li {
+    flex: 0 0 25%;
+    font-size: clamp(12px, 3.4vw, 15px);
+  }
+  #apps img {
+    width: 40px;
+    height: 40px;
   }
   #installation,
   #reference,
@@ -1309,6 +1425,14 @@ footer strong {
   }
   #installation > div + div {
     margin-top: 14px;
+  }
+  #installation summary {
+    gap: 8px;
+    font-size: 17px;
+  }
+  .platforms img {
+    width: 20px;
+    height: 20px;
   }
   aside {
     position: static;
@@ -1323,6 +1447,13 @@ footer strong {
   aside nav a {
     font-size: 15px;
   }
+  footer.wrap {
+    gap: 12px 24px;
+  }
+  footer strong,
+  footer p {
+    width: 100%;
+  }
 }
 @media (max-width: 450px) {
   .suits:lang(en) {
@@ -1336,9 +1467,12 @@ footer strong {
   .actions {
     gap: 10px;
   }
-  .download {
+  .downloads a {
     font-size: 13px;
     padding: 9px;
+  }
+  .downloads svg {
+    display: none;
   }
   .brand {
     gap: 6px;
@@ -1352,6 +1486,15 @@ footer strong {
   }
   .hero:lang(zh-HK) p {
     text-wrap: balance;
+    font-size: 15px;
+  }
+  .hero-actions {
+    gap: 8px;
+  }
+  .hero-actions > a,
+  .download-button > a {
+    padding-inline: clamp(10px, 5vw - 6px, 16px);
+    min-height: 44px;
     font-size: 15px;
   }
   .hint:lang(zh-HK) {
@@ -1376,14 +1519,14 @@ footer strong {
   }
 }
 @media (max-width: 375px) {
+  .download-button > a svg {
+    display: none;
+  }
   header nav {
     gap: 6px;
   }
   header nav a {
     font-size: 13px;
-  }
-  .download svg {
-    display: none;
   }
   .brand {
     font-size: 16px;
@@ -1391,7 +1534,7 @@ footer strong {
   .brand span {
     font-size: 28px;
   }
-  .download {
+  .downloads a {
     padding: 9px 7px;
   }
   .actions {

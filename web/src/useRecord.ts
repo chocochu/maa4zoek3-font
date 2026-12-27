@@ -1,5 +1,5 @@
 import { useState, useLayoutEffect, useRef } from "preact/hooks";
-import { gameOpening, isGame } from "./rack.ts";
+import { gameOpening, isGame } from "./rack";
 
 function gameInURL() {
   const text = new URLSearchParams(location.search).get("game") ?? "";

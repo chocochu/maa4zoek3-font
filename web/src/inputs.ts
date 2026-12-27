@@ -1,4 +1,4 @@
-import { gameCodes, syntax } from "./tiles.ts";
+import { gameCodes, syntax } from "./tiles";
 
 // The font and site share tile parts. Long names are for standalone
 // hands. Every verb in a game accepts the same short forms.

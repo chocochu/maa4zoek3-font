@@ -2,24 +2,115 @@ import type { ComponentChildren } from "preact";
 import { useLayoutEffect, useRef, useState } from "preact/hooks";
 import { m } from "../../.cache/paraglide/messages";
 import type { Locale } from "../../.cache/paraglide/runtime";
-import { Guides } from "./Guides.tsx";
-import { KeyText } from "./Keybind.tsx";
-import { Playground } from "./Playground.tsx";
-import { Language, useLanguage } from "./language.ts";
-import { displayText, fontClass, demos, type Example } from "./specimen.ts";
-import { Icon } from "./Icon.tsx";
-import demo from "./assets/demo.mp4";
+import { pages, repository } from "../site";
+import { Guides } from "./Guides";
+import { KeyText } from "./Keybind";
+import { Playground } from "./Playground";
+import { Language, useLanguage, usePageLanguage } from "./language";
+import { displayText, fontClass, sampleGame, type Example } from "./specimen";
+import { Icon } from "./Icon";
+import notes from "./assets/apps/apple-notes.svg";
+import figma from "./assets/apps/figma.svg";
+import excel from "./assets/apps/microsoft-excel.svg";
+import powerpoint from "./assets/apps/microsoft-powerpoint.svg";
+import word from "./assets/apps/microsoft-word.svg";
+import obsidian from "./assets/apps/obsidian.svg";
+import vscode from "./assets/apps/vscode.svg";
+import github from "./assets/github.svg";
 import tiles from "./assets/tiles.svg";
+
+const ttf = "fonts/maa4zoek3.ttf";
+const apps = {
+  Word: word,
+  Excel: excel,
+  PowerPoint: powerpoint,
+  Figma: figma,
+  "Apple Notes": notes,
+  Obsidian: obsidian,
+  "VS Code": vscode,
+};
 
 type Play = { onPlay: (example: Example) => void };
 
 // Only checked-in translations with inline links or code use rich text.
-function Paragraph({ id, children }: { id?: string; children: string }) {
-  return <p id={id} dangerouslySetInnerHTML={{ __html: children }} />;
+function Paragraph({ children }: { children: string }) {
+  return <p dangerouslySetInnerHTML={{ __html: children }} />;
 }
 
-function Header({ onSwitch }: { onSwitch: () => void }) {
+function FontFormats({ compact = false }: { compact?: boolean }) {
   const options = useLanguage();
+  const formats = [
+    ["TTF", ttf, m.home_ttf({}, options)],
+    ["WOFF2", "fonts/maa4zoek3.woff2", m.home_woff({}, options)],
+  ] as const;
+  return formats.map(([format, href, hint]) => (
+    <a key={format} href={href} download title={compact ? `${format} · ${hint}` : undefined}>
+      <Icon name="download" />
+      {format}
+      {!compact && <span>{hint}</span>}
+    </a>
+  ));
+}
+
+function DownloadButton() {
+  const options = useLanguage();
+  const [open, setOpen] = useState(false);
+  const picker = useRef<HTMLDivElement>(null);
+  const toggle = useRef<HTMLButtonElement>(null);
+
+  useLayoutEffect(() => {
+    if (!open) return undefined;
+    function dismiss(event: Event) {
+      if (event.target instanceof Node && !picker.current?.contains(event.target)) setOpen(false);
+    }
+    document.addEventListener("pointerdown", dismiss);
+    document.addEventListener("focusin", dismiss);
+    return () => {
+      document.removeEventListener("pointerdown", dismiss);
+      document.removeEventListener("focusin", dismiss);
+    };
+  }, [open]);
+
+  function close() {
+    setOpen(false);
+    toggle.current?.focus();
+  }
+
+  return (
+    <div
+      class="download-button"
+      ref={picker}
+      onKeyDown={(event) => {
+        if (open && event.key === "Escape") close();
+      }}
+    >
+      <a href={ttf} download title="TTF" onClick={() => setOpen(false)}>
+        <Icon name="download" />
+        {m.home_download({}, options)}
+      </a>
+      <button
+        type="button"
+        ref={toggle}
+        aria-label={m.home_formats({}, options)}
+        aria-expanded={open}
+        aria-controls="font-formats"
+        onClick={(event) => {
+          event.currentTarget.focus({ preventScroll: true });
+          setOpen(!open);
+        }}
+      >
+        <Icon name="chevron" />
+      </button>
+      <div id="font-formats" hidden={!open} onClick={close}>
+        <FontFormats />
+      </div>
+    </div>
+  );
+}
+
+function Header({ onSwitch }: { onSwitch: (locale: Locale) => void }) {
+  const options = useLanguage();
+  const other = options.locale === "en" ? "zh-HK" : "en";
   return (
     <header class="wrap">
       <a class="brand" href="#top">
@@ -32,30 +123,22 @@ function Header({ onSwitch }: { onSwitch: () => void }) {
         <a href="#faq">{m.home_faq({}, options)}</a>
       </nav>
       <div class="actions">
-        <button id="language" lang={m.home_other({}, options)} type="button" onClick={onSwitch}>
+        <a
+          id="language"
+          lang={other}
+          hrefLang={other}
+          href={pages[other]}
+          onClick={(event) => {
+            if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+            event.preventDefault();
+            onSwitch(other);
+          }}
+        >
           <Icon name="language" />
           {m.home_language({}, options)}
-        </button>
+        </a>
         <div class="downloads" role="group" aria-label={m.home_download({}, options)}>
-          <a
-            class="download"
-            href="fonts/maa4zoek3.ttf"
-            download
-            title={m.home_ttf({}, options)}
-            aria-label={m.home_ttf({}, options)}
-          >
-            <Icon name="download" />
-            TTF
-          </a>
-          <a
-            class="download"
-            href="fonts/maa4zoek3.woff2"
-            download
-            title={m.home_woff({}, options)}
-            aria-label={m.home_woff({}, options)}
-          >
-            WOFF2
-          </a>
+          <FontFormats compact />
         </div>
       </div>
     </header>
@@ -81,84 +164,53 @@ function PlayLink({
   );
 }
 
-function Hero({ onPlay }: Play) {
+function Hero() {
   const options = useLanguage();
-  const demoHand = demos[options.locale];
-  const dialog = useRef<HTMLDialogElement>(null);
-  const video = useRef<HTMLVideoElement>(null);
   return (
-    <>
-      <section class="hero" aria-labelledby="title">
-        <div>
-          <h1 id="title" lang="zh-HK">
-            麻雀體
-            <span aria-hidden="true">
-              香<br />港
-            </span>
-          </h1>
-          <h2>{m.home_title({}, options)}</h2>
-          <Paragraph>{m.home_intro({}, options)}</Paragraph>
-          <a
-            id="watch"
-            href={demo}
-            aria-haspopup="dialog"
-            onClick={(event) => {
-              if (event.metaKey || event.ctrlKey || event.shiftKey || !dialog.current?.showModal)
-                return;
-              event.preventDefault();
-              dialog.current.showModal();
-              const player = video.current!;
-              player.src = event.currentTarget.href;
-              // Leave native controls available if autoplay is blocked.
-              void player.play().catch(() => {});
-            }}
-          >
-            <Icon name="watch" />
-            {m.home_watch({}, options)}
+    <section class="hero" aria-labelledby="title">
+      <div>
+        <h1 id="title" lang="zh-HK">
+          麻雀體
+          <span aria-hidden="true">
+            香<br />港
+          </span>
+        </h1>
+        <h2>{m.home_title({}, options)}</h2>
+        <Paragraph>{m.home_intro({}, options)}</Paragraph>
+        <div class="hero-actions">
+          <DownloadButton />
+          <a href={repository}>
+            <img width="20" height="20" src={github} alt="" />
+            GitHub
           </a>
         </div>
-        <img width="640" height="400" src={tiles} alt={m.home_art({}, options)} />
-      </section>
-      <dialog
-        ref={dialog}
-        id="demo"
-        aria-labelledby="demo-title"
-        onClose={() => video.current?.pause()}
-      >
-        <form method="dialog">
-          <strong id="demo-title">{m.home_demoTitle({}, options)}</strong>
-          <button aria-label={m.home_close({}, options)}>
-            <Icon name="close" />
-          </button>
-        </form>
-        <video
-          ref={video}
-          width="1200"
-          height="776"
-          playsInline
-          controls
-          muted
-          aria-describedby="moves"
-        />
-        <Paragraph id="moves">{m.home_moves({ record: demoHand.continued }, options)}</Paragraph>
-        <PlayLink
-          record={demoHand.continued}
-          style="Wide"
-          onPlay={(example) => {
-            dialog.current!.close();
-            onPlay(example);
-          }}
-        >
-          {m.home_continue({}, options)} →
-        </PlayLink>
-      </dialog>
-    </>
+      </div>
+      <img width="640" height="400" src={tiles} alt={m.home_art({}, options)} />
+    </section>
+  );
+}
+
+function Apps() {
+  const options = useLanguage();
+  return (
+    <section id="apps" aria-labelledby="apps-title">
+      <h2 id="apps-title">{m.home_appsTitle({}, options)}</h2>
+      <Paragraph>{m.home_appsIntro({}, options)}</Paragraph>
+      <ul>
+        {Object.entries(apps).map(([name, logo]) => (
+          <li key={name}>
+            <img width="48" height="48" src={logo} alt="" loading="lazy" />
+            {name}
+          </li>
+        ))}
+      </ul>
+    </section>
   );
 }
 
 function Styles({ onPlay }: Play) {
   const options = useLanguage();
-  const demoHand = demos[options.locale];
+  const game = sampleGame(options.locale === "en");
   const samples = [
     [
       "Regular",
@@ -166,8 +218,8 @@ function Styles({ onPlay }: Play) {
       m.home_regularNote({}, options),
       m.home_trySort({}, options),
     ],
-    ["Wide", demoHand.sorted, m.home_wideNote({}, options), m.home_tryWide({}, options)],
-    ["Board", demoHand.sorted, m.home_boardNote({}, options), m.home_tryBoard({}, options)],
+    ["Wide", game, m.home_wideNote({}, options), m.home_tryWide({}, options)],
+    ["Board", game, m.home_boardNote({}, options), m.home_tryBoard({}, options)],
   ] as const;
   return (
     <section id="styles" aria-labelledby="styles-title">
@@ -218,28 +270,26 @@ function Footer() {
   return (
     <footer class="wrap">
       <strong>麻雀體 · maa4zoek3</strong>
+      <Paragraph>{m.home_license({}, options)}</Paragraph>
+      <a href={repository}>GitHub</a>
       <a href="#top">{m.home_top({}, options)} ↑</a>
     </footer>
   );
 }
 
 export function App() {
-  const [locale, setLocale] = useState<Locale>("zh-HK");
+  const { locale, switchLanguage } = usePageLanguage();
   const [example, setExample] = useState<Example | null>(null);
   const options = { locale };
-  const title = m.home_title({}, options);
-  useLayoutEffect(() => {
-    document.documentElement.lang = locale;
-    document.title = "麻雀體 · maa4zoek3 — " + title;
-  }, [locale, title]);
   return (
     <Language.Provider value={locale}>
-      <Header onSwitch={() => setLocale(locale === "en" ? "zh-HK" : "en")} />
+      <Header onSwitch={switchLanguage} />
       <main class="wrap">
-        <Hero onPlay={setExample} />
+        <Hero />
         <section id="playground" aria-label={m.home_playground({}, options)}>
           <Playground example={example} />
         </section>
+        <Apps />
         <Styles onPlay={setExample} />
         <Guides />
         <FAQ />

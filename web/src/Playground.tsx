@@ -1,8 +1,8 @@
 import { m } from "../../.cache/paraglide/messages";
 import type { JSX } from "preact";
-import { useLanguage } from "./language.ts";
-import { Icon } from "./Icon.tsx";
-import { displayText, fontClass, type Example } from "./specimen.ts";
+import { useLanguage } from "./language";
+import { Icon } from "./Icon";
+import { displayText, fontClass, type Example } from "./specimen";
 import { useLayoutEffect, useState } from "preact/hooks";
 import {
   handMove,
@@ -14,10 +14,10 @@ import {
   withoutSort,
   unsupportedSeed,
   append,
-} from "./rack.ts";
-import { move, code } from "./inputs.ts";
-import { Keyboard } from "./Keyboard.tsx";
-import { field, useEditor } from "./useEditor.ts";
+} from "./rack";
+import { move, code } from "./inputs";
+import { Keyboard } from "./Keyboard";
+import { field, useEditor } from "./useEditor";
 
 const probeHand = "1m2m3m3p4p5p 1s2s3s5s5s5s6p6p";
 const start = "一萬二萬三萬三筒四筒五筒一索二索三索中中中發";

@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { demos, displayText } from "./specimen.ts";
+import { displayText, sampleGame } from "./specimen";
 import {
   gameOpening,
   isGame,
@@ -11,8 +11,8 @@ import {
   requestScore,
   sortHand,
   withoutSort,
-} from "./rack.ts";
-import { code, move, tiles } from "./inputs.ts";
+} from "./rack";
+import { code, move, tiles } from "./inputs";
 
 test("only bracketed seeds start a game", () => {
   for (const text of [
@@ -128,11 +128,9 @@ test("new games and explicit seeds use the same syntax", () => {
   expect(newDeal(true, "HK 42!")).toBe("play[HK 42!]");
 });
 
-test("the walkthrough and style examples use playable records", () => {
-  expect(demos.en.continued).toBe("play[205854] d x1m sp x9p");
-  expect(demos["zh-HK"].continued).toBe("開枱[205854]摸打一萬南碰打九筒");
-  expect(withoutSort(demos.en.sorted, true)).toBe("play[12345] d");
-  expect(withoutSort(demos["zh-HK"].sorted, true)).toBe("開枱[12345]摸");
+test("the style examples use playable records", () => {
+  expect(withoutSort(sampleGame(true), true)).toBe("play[12345] d");
+  expect(withoutSort(sampleGame(false), true)).toBe("開枱[12345]摸");
 });
 
 test("both keyboards show the same tile shortcuts", () => {

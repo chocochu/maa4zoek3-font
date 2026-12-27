@@ -1,8 +1,7 @@
 import { expect, test } from "bun:test";
-import { guide, guidePages } from "../content.ts";
-import { isGame } from "./rack.ts";
-import { keyParts } from "./keybinds.ts";
-import { demos } from "./specimen.ts";
+import { guide, guidePages } from "../content";
+import { isGame } from "./rack";
+import { keyParts } from "./keybinds";
 
 async function readGuide(path: string) {
   const source = await Bun.file(path).text();
@@ -38,7 +37,9 @@ test("each step extends the same line through the recorded discard", async () =>
   for (const locale of ["zh-HK", "en"] as const) {
     const { figures } = await readGuide(locale === "en" ? "docs/en/playing.md" : "docs/playing.md");
     const records = figures[0]!.examples.map(({ record }) => record);
-    expect(records.at(-1)).toBe(demos[locale].continued);
+    expect(records.at(-1)).toBe(
+      locale === "en" ? "play[205854] d x1m sp x9p" : "開枱[205854]摸打一萬南碰打九筒",
+    );
     for (const [index, record] of records.entries()) {
       expect(record.startsWith(records[index - 1] ?? "")).toBe(true);
     }

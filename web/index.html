@@ -3,26 +3,30 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width,initial-scale=1" />
-    <title>麻雀體 · maa4zoek3 — 一款真係打得麻雀嘅字體。</title>
-    <meta
-      name="description"
-      content="用廣東話或者英文砌牌、開枱、計番，全部喺一款 OpenType 字體入面搞掂。"
-    />
+    <meta name="theme-color" content="#103d33" />
+    <meta name="robots" content="index,follow,max-image-preview:large" />
+    <link rel="icon" href="/favicon.ico" sizes="16x16 32x32 48x48" />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" sizes="any" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" sizes="180x180" />
+    <link rel="describedby" type="text/plain" href="llms.txt" />
+    <!-- page metadata -->
     <link rel="stylesheet" href="/src/style.css" />
   </head>
   <body id="top">
     <div id="site"></div>
     <noscript>
-      <main class="wrap">
-        <h1>麻雀體 · maa4zoek3</h1>
-        <p>
-          開啟 JavaScript 就可以試打。<span lang="en">Enable JavaScript for the playground.</span>
-        </p>
-        <a href="examples/web.html">字款示範 · Styles</a> ·
-        <a href="docs/commands.md">指令手冊</a> ·
-        <a href="docs/en/commands.md" lang="en">Commands</a> ·
+      <main class="wrap fallback">
+        <h1><img src="/favicon.svg" width="44" height="44" alt="" />麻雀體 · maa4zoek3</h1>
+        <p><!-- page description --></p>
         <a href="fonts/maa4zoek3.ttf" download>TTF</a> ·
-        <a href="fonts/maa4zoek3.woff2" download>WOFF2</a>
+        <a href="fonts/maa4zoek3.woff2" download>WOFF2</a> ·
+        <a href="examples/web.html">字款示範 · Styles</a>
+        <p>
+          <a href="docs/commands.md" lang="zh-HK">指令手冊</a> ·
+          <a href="docs/en/commands.md" lang="en">Commands</a> ·
+          <a href="llms.txt">llms.txt</a>
+        </p>
+        <p><!-- playground notice --></p>
       </main>
     </noscript>
     <script type="module" src="/src/main.tsx"></script>
